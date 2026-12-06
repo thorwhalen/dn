@@ -544,7 +544,7 @@ def notebook_to_markdown(
 
     exporter.register_preprocessor(
         TruncateOutputPreprocessor(output_processors, include_outputs=include_outputs),
-        enabled=True
+        enabled=True,
     )
 
     # Convert notebook
