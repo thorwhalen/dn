@@ -368,3 +368,133 @@ def test_bytes_store_to_markdown_store_with_custom_converters():
     assert "test.txt.md" in target_store
     assert "# Custom Converted Text File" in target_store["test.txt.md"]
     assert ">" in target_store["test.txt.md"]
+
+
+# --- dn#18: pptx notes, notebooks without outputs, extraction records -----------------
+
+
+def _pptx_with_notes(tmp_path):
+    pptx = pytest.importorskip("pptx")
+    prs = pptx.Presentation()
+    first = prs.slides.add_slide(prs.slide_layouts[5])
+    first.shapes.title.text = "Intro"
+    first.notes_slide.notes_text_frame.text = "Say hello slowly"
+    prs.slides.add_slide(prs.slide_layouts[5]).shapes.title.text = "No notes here"
+    path = tmp_path / "deck.pptx"
+    prs.save(path)
+    return path.read_bytes()
+
+
+def test_pptx_speaker_notes_follow_their_slide_and_can_be_left_out(tmp_path):
+    data = _pptx_with_notes(tmp_path)
+    md = bytes_to_markdown(data, "pptx")
+    assert "Notes:\nSay hello slowly" in md
+    assert md.count("Notes:") == 1  # the slide without notes gets no header
+    from dn.src import pptx_to_markdown
+
+    assert "Say hello slowly" not in pptx_to_markdown(data, include_notes=False)
+
+
+def _notebook(tmp_path):
+    nbformat = pytest.importorskip("nbformat")
+    nb = nbformat.v4.new_notebook()
+    code = nbformat.v4.new_code_cell("print('hi')")
+    code.outputs = [nbformat.v4.new_output("stream", name="stdout", text="OUTPUT-TEXT\n")]
+    code.execution_count = 3
+    nb.cells = [nbformat.v4.new_markdown_cell("# Title"), code]
+    path = tmp_path / "nb.ipynb"
+    nbformat.write(nb, str(path))
+    return path
+
+
+def test_notebook_outputs_can_be_omitted(tmp_path):
+    pytest.importorskip("nbconvert")
+    from dn.src import notebook_to_markdown
+
+    path = _notebook(tmp_path)
+    assert "OUTPUT-TEXT" in notebook_to_markdown(str(path))
+    md = notebook_to_markdown(str(path), include_outputs=False)
+    assert "OUTPUT-TEXT" not in md and "print('hi')" in md and "# Title" in md
+
+
+def test_strip_notebook_outputs_writes_a_copy_and_never_the_source(tmp_path):
+    nbformat = pytest.importorskip("nbformat")
+    from dn.src import strip_notebook_outputs
+
+    path = _notebook(tmp_path)
+    out = strip_notebook_outputs(str(path))
+    assert out.endswith("nb.stripped.ipynb")
+    cell = nbformat.read(out, as_version=4).cells[1]
+    assert cell.outputs == [] and cell.execution_count is None
+    assert "OUTPUT-TEXT" in path.read_text()  # the source is untouched
+    with pytest.raises(ValueError):
+        strip_notebook_outputs(str(path), str(path))
+
+
+def test_extraction_record_tells_empty_from_failed_from_unsupported():
+    from dn.src import extract_with_record, ExtractionRecord
+
+    def boom(b):
+        raise RuntimeError("bad file")
+
+    converters = {"txt": lambda b: b.decode(), "bad": boom}
+    text, ok = extract_with_record(b"words", "txt", converters=converters)
+    assert (text, ok.supported, ok.empty, ok.error, ok.chars_out) == ("words", True, False, None, 5)
+    _, empty = extract_with_record(b"  ", "txt", converters=converters)
+    assert empty.empty and empty.error is None
+    text, failed = extract_with_record(b"x", "bad", key="a.bad", converters=converters)
+    assert text == "" and "RuntimeError: bad file" in failed.error and failed.key == "a.bad"
+    _, unsupported = extract_with_record(b"x", "key", converters=converters)
+    assert unsupported.converter == "fallback" and not unsupported.supported
+
+
+def test_store_conversion_fills_records_and_survives_a_failing_file():
+    def boom(b):
+        raise RuntimeError("bad file")
+
+    src = {"a.txt": b"hello", "b.bad": b"x", "c.key": b"\x00\x01"}
+    out, records = {}, {}
+    bytes_store_to_markdown_store(
+        src,
+        out,
+        converters={"txt": lambda b: b.decode(), "bad": boom},
+        try_bytes_detection=False,
+        records=records,
+    )
+    assert set(out) == {"a.txt.md", "b.bad.md", "c.key.md"}  # same as without records
+    assert records["b.bad"].error is None  # the fallback produced text, as without records
+    assert "bad file" in records["b.bad"].failed_attempts[0]
+    assert records["c.key"].converter == "fallback" and records["c.key"].error is None
+    assert records["a.txt"].bytes_in == 5
+
+
+def test_a_later_converter_that_succeeds_leaves_no_error_but_notes_the_failed_attempt():
+    from dn.src import extract_with_record
+
+    def bad(b):
+        raise ValueError("boom")
+
+    text, rec = extract_with_record(
+        b"\x00\x01zz",
+        converters={"pdf": bad, "docx": lambda b: "good"},
+        ext_to_input_format=None,
+    )
+    assert text == "good" and rec.error is None and rec.converter == "<lambda>"
+    assert rec.failed_attempts and "boom" in rec.failed_attempts[0]
+    with pytest.raises(TypeError):
+        extract_with_record(b"x", "txt", record={})
+
+
+def test_strip_notebook_outputs_refuses_a_symlink_or_hard_link_to_the_source(tmp_path):
+    pytest.importorskip("nbformat")
+    from dn.src import strip_notebook_outputs
+
+    path = _notebook(tmp_path)
+    link = tmp_path / "link.ipynb"
+    link.symlink_to(path)
+    hard = tmp_path / "hard.ipynb"
+    os.link(path, hard)
+    for alias in (link, hard):
+        with pytest.raises(ValueError):
+            strip_notebook_outputs(str(path), str(alias))
+    assert "OUTPUT-TEXT" in path.read_text()
