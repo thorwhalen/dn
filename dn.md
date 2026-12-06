@@ -1,4 +1,4 @@
-> built 2026-11-23 07:35 UTC from 1629d06 (main) · dn 0.0.21. Details: build_info.json
+> built 2026-12-06 00:12 UTC from 74f2f37 (main) · dn 0.0.22. Details: build_info.json
 
 # index.html.md
 
@@ -1582,10 +1582,36 @@ to markdown format. It includes:
 | [`bytes_to_markdown`](_autosummary/dn.src.html.md#dn.src.bytes_to_markdown)(b[, input_format, key, ...])  | Convert bytes to markdown text using a flexible detection strategy.                                                           |
 | [`default_fallback`](_autosummary/dn.src.html.md#dn.src.default_fallback)(b, input_format)               | Fallback converter that attempts basic text extraction.                                                                       |
 | [`extensions_not_supported_by_converters`](_autosummary/dn.src.html.md#dn.src.extensions_not_supported_by_converters)(paths)   | Returns a set of file extensions that are not supported by the given converters.                                              |
+| [`extract_with_record`](_autosummary/dn.src.html.md#dn.src.extract_with_record)(b[, input_format])          | Convert like [`bytes_to_markdown()`](_autosummary/dn.src.html.md#dn.src.bytes_to_markdown), and say what happened; never raises.       |
 | [`get_extension`](_autosummary/dn.src.html.md#dn.src.get_extension)(path)                             | Get the extension of a file path.                                                                                             |
 | [`notebook_to_markdown`](_autosummary/dn.src.html.md#dn.src.notebook_to_markdown)([src_notebook, ...])       | Converts a Jupyter notebook to Markdown, applying a output text processors.                                                   |
+| [`strip_notebook_outputs`](_autosummary/dn.src.html.md#dn.src.strip_notebook_outputs)(src[, dst, attachments]) | Write a copy of the notebook `src` without outputs and execution counts.                                                      |
 | `truncate_text`(text, \*[, max_chars])                                                           |                                                                                                                               |
 | [`try_to_convert_to_markdown`](_autosummary/dn.src.html.md#dn.src.try_to_convert_to_markdown)(data[, key, ...])    | Attempts to identify the content type of the given bytes and convert it to markdown using appropriate converters from dn.src. |
+
+### Classes
+
+| [`ExtractionRecord`](_autosummary/dn.src.html.md#dn.src.ExtractionRecord)([key, input_format, ...])   | What converting one file did, so "no text" can be told from "it failed".   |
+|-----------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
+
+### *class* dn.src.ExtractionRecord(key=None, input_format=None, converter=None, bytes_in=0, chars_out=0, empty=False, error=None, failed_attempts=())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What converting one file did, so “no text” can be told from “it failed”.
+
+`converter` is the name of the converter that ran, or `'fallback'` when none
+handled the format (the fallback only decodes bytes as text: for a format dn does
+not support, such as Keynote, what comes out is not the document’s text).
+`empty` is true when the conversion succeeded and produced no text (a scan that
+needs OCR, an empty sheet). `error` is the exception’s text when the conversion
+failed and produced nothing. `failed_attempts` lists converters that raised
+before the one that produced the text (or the fallback did): a non-empty tuple
+with `error` None means the text is from a later attempt, not from a failure.
+
+#### *property* supported *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+False when no converter handled the format (the fallback ran or nothing did).
 
 ### dn.src.add_dflt_converter(input_format, converter)
 
@@ -1594,7 +1620,7 @@ Add (or change) a default converter for a given input format.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### dn.src.bytes_store_to_markdown_store(src_files, target_store=None, \*, converters={'azw': functools.partial(<function ebook_to_markdown>, input_format='azw'), 'azw3': functools.partial(<function ebook_to_markdown>, input_format='azw3'), 'azw4': functools.partial(<function ebook_to_markdown>, input_format='azw4'), 'chm': functools.partial(<function ebook_to_markdown>, input_format='chm'), 'docx': functools.partial(<function ebook_to_markdown>, input_format='docx'), 'epub': functools.partial(<function ebook_to_markdown>, input_format='epub'), 'fb2': functools.partial(<function ebook_to_markdown>, input_format='fb2'), 'fbz': functools.partial(<function ebook_to_markdown>, input_format='fbz'), 'htmlz': functools.partial(<function ebook_to_markdown>, input_format='htmlz'), 'ipynb': <function notebook_to_markdown>, 'kepub': functools.partial(<function ebook_to_markdown>, input_format='kepub'), 'lit': functools.partial(<function ebook_to_markdown>, input_format='lit'), 'lrf': functools.partial(<function ebook_to_markdown>, input_format='lrf'), 'mobi': functools.partial(<function ebook_to_markdown>, input_format='mobi'), 'odt': functools.partial(<function ebook_to_markdown>, input_format='odt'), 'pmlz': functools.partial(<function ebook_to_markdown>, input_format='pmlz'), 'pobi': functools.partial(<function ebook_to_markdown>, input_format='pobi'), 'rtf': functools.partial(<function ebook_to_markdown>, input_format='rtf'), 'txtz': functools.partial(<function ebook_to_markdown>, input_format='txtz'), 'updb': functools.partial(<function ebook_to_markdown>, input_format='updb')}, fallback=<function default_fallback>, ext_to_input_format=<function <lambda>>, try_bytes_detection=True, verbose=False, old_to_new_key=<function <lambda>>, target_store_egress=<function identity>)
+### dn.src.bytes_store_to_markdown_store(src_files, target_store=None, \*, converters={'azw': functools.partial(<function ebook_to_markdown>, input_format='azw'), 'azw3': functools.partial(<function ebook_to_markdown>, input_format='azw3'), 'azw4': functools.partial(<function ebook_to_markdown>, input_format='azw4'), 'chm': functools.partial(<function ebook_to_markdown>, input_format='chm'), 'docx': functools.partial(<function ebook_to_markdown>, input_format='docx'), 'epub': functools.partial(<function ebook_to_markdown>, input_format='epub'), 'fb2': functools.partial(<function ebook_to_markdown>, input_format='fb2'), 'fbz': functools.partial(<function ebook_to_markdown>, input_format='fbz'), 'htmlz': functools.partial(<function ebook_to_markdown>, input_format='htmlz'), 'ipynb': <function notebook_to_markdown>, 'kepub': functools.partial(<function ebook_to_markdown>, input_format='kepub'), 'lit': functools.partial(<function ebook_to_markdown>, input_format='lit'), 'lrf': functools.partial(<function ebook_to_markdown>, input_format='lrf'), 'mobi': functools.partial(<function ebook_to_markdown>, input_format='mobi'), 'odt': functools.partial(<function ebook_to_markdown>, input_format='odt'), 'pmlz': functools.partial(<function ebook_to_markdown>, input_format='pmlz'), 'pobi': functools.partial(<function ebook_to_markdown>, input_format='pobi'), 'rtf': functools.partial(<function ebook_to_markdown>, input_format='rtf'), 'txtz': functools.partial(<function ebook_to_markdown>, input_format='txtz'), 'updb': functools.partial(<function ebook_to_markdown>, input_format='updb')}, fallback=<function default_fallback>, ext_to_input_format=<function <lambda>>, try_bytes_detection=True, verbose=False, old_to_new_key=<function <lambda>>, target_store_egress=<function identity>, records=None)
 
 Converts files to markdown using the enhanced bytes_to_markdown function.
 
@@ -1608,6 +1634,10 @@ Converts files to markdown using the enhanced bytes_to_markdown function.
   * **verbose** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to print detection information
   * **old_to_new_key** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Function to transform source keys to target keys
   * **target_store_egress** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]) – Function to process the target store before returning
+  * **records** ([`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`ExtractionRecord`](_autosummary/dn.src.html.md#dn.src.ExtractionRecord)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – A mapping filled with one [`ExtractionRecord`](_autosummary/dn.src.html.md#dn.src.ExtractionRecord) per source key
+    (converter used, bytes in, characters out, `empty`, `error`). Given
+    one, a file whose conversion raises no longer stops the run: it gets a
+    record with the error and no target entry.
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
 * **Returns:**
@@ -1623,7 +1653,7 @@ result = bytes_store_to_markdown_store(‘path/to/files’, ‘path/to/output’
 result = bytes_store_to_markdown_store(‘path/to/files’, ‘path/to/output’,
 : ext_to_input_format=None)
 
-### dn.src.bytes_to_markdown(b, input_format=None, \*, key=None, converters={'azw': functools.partial(<function ebook_to_markdown>, input_format='azw'), 'azw3': functools.partial(<function ebook_to_markdown>, input_format='azw3'), 'azw4': functools.partial(<function ebook_to_markdown>, input_format='azw4'), 'chm': functools.partial(<function ebook_to_markdown>, input_format='chm'), 'docx': functools.partial(<function ebook_to_markdown>, input_format='docx'), 'epub': functools.partial(<function ebook_to_markdown>, input_format='epub'), 'fb2': functools.partial(<function ebook_to_markdown>, input_format='fb2'), 'fbz': functools.partial(<function ebook_to_markdown>, input_format='fbz'), 'htmlz': functools.partial(<function ebook_to_markdown>, input_format='htmlz'), 'ipynb': <function notebook_to_markdown>, 'kepub': functools.partial(<function ebook_to_markdown>, input_format='kepub'), 'lit': functools.partial(<function ebook_to_markdown>, input_format='lit'), 'lrf': functools.partial(<function ebook_to_markdown>, input_format='lrf'), 'mobi': functools.partial(<function ebook_to_markdown>, input_format='mobi'), 'odt': functools.partial(<function ebook_to_markdown>, input_format='odt'), 'pmlz': functools.partial(<function ebook_to_markdown>, input_format='pmlz'), 'pobi': functools.partial(<function ebook_to_markdown>, input_format='pobi'), 'rtf': functools.partial(<function ebook_to_markdown>, input_format='rtf'), 'txtz': functools.partial(<function ebook_to_markdown>, input_format='txtz'), 'updb': functools.partial(<function ebook_to_markdown>, input_format='updb')}, fallback=<function default_fallback>, ext_to_input_format=<function <lambda>>, try_bytes_detection=True, verbose=False)
+### dn.src.bytes_to_markdown(b, input_format=None, \*, key=None, converters={'azw': functools.partial(<function ebook_to_markdown>, input_format='azw'), 'azw3': functools.partial(<function ebook_to_markdown>, input_format='azw3'), 'azw4': functools.partial(<function ebook_to_markdown>, input_format='azw4'), 'chm': functools.partial(<function ebook_to_markdown>, input_format='chm'), 'docx': functools.partial(<function ebook_to_markdown>, input_format='docx'), 'epub': functools.partial(<function ebook_to_markdown>, input_format='epub'), 'fb2': functools.partial(<function ebook_to_markdown>, input_format='fb2'), 'fbz': functools.partial(<function ebook_to_markdown>, input_format='fbz'), 'htmlz': functools.partial(<function ebook_to_markdown>, input_format='htmlz'), 'ipynb': <function notebook_to_markdown>, 'kepub': functools.partial(<function ebook_to_markdown>, input_format='kepub'), 'lit': functools.partial(<function ebook_to_markdown>, input_format='lit'), 'lrf': functools.partial(<function ebook_to_markdown>, input_format='lrf'), 'mobi': functools.partial(<function ebook_to_markdown>, input_format='mobi'), 'odt': functools.partial(<function ebook_to_markdown>, input_format='odt'), 'pmlz': functools.partial(<function ebook_to_markdown>, input_format='pmlz'), 'pobi': functools.partial(<function ebook_to_markdown>, input_format='pobi'), 'rtf': functools.partial(<function ebook_to_markdown>, input_format='rtf'), 'txtz': functools.partial(<function ebook_to_markdown>, input_format='txtz'), 'updb': functools.partial(<function ebook_to_markdown>, input_format='updb')}, fallback=<function default_fallback>, ext_to_input_format=<function <lambda>>, try_bytes_detection=True, verbose=False, record=None)
 
 Convert bytes to markdown text using a flexible detection strategy.
 
@@ -1643,6 +1673,9 @@ The function follows this logic to find a converter:
   * **ext_to_input_format** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Function to extract format from key
   * **try_bytes_detection** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to try content detection from bytes
   * **verbose** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to print detection information
+  * **record** ([`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Filled with what happened: `input_format` and
+    `converter` (the converter’s name, or `'fallback'` when none handled
+    the format). See [`extract_with_record()`](_autosummary/dn.src.html.md#dn.src.extract_with_record).
 * **Returns:**
   Markdown-formatted text
 * **Return type:**
@@ -1686,6 +1719,26 @@ Returns a set of file extensions that are not supported by the given converters.
 * **Return type:**
   [*set*](https://docs.python.org/3/builtins/stdtypes.html#set)
 
+### dn.src.extract_with_record(b, input_format=None, \*\*kwargs)
+
+Convert like [`bytes_to_markdown()`](_autosummary/dn.src.html.md#dn.src.bytes_to_markdown), and say what happened; never raises.
+
+A conversion that raises gives `("", record)` with `record.error` set. Takes
+the keyword arguments of [`bytes_to_markdown()`](_autosummary/dn.src.html.md#dn.src.bytes_to_markdown) (`key=...` names the file in
+the record).
+
+```pycon
+>>> text, rec = extract_with_record(b"plain words", "txt", converters={})
+>>> (rec.converter, rec.supported, rec.empty, rec.chars_out)
+('fallback', False, False, 11)
+>>> text, rec = extract_with_record(b"", "txt", converters={"txt": lambda b: b.decode()})
+>>> (rec.supported, rec.empty)
+(True, True)
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`ExtractionRecord`](_autosummary/dn.src.html.md#dn.src.ExtractionRecord)]
+
 ### dn.src.get_extension(path)
 
 Get the extension of a file path.
@@ -1693,7 +1746,7 @@ Get the extension of a file path.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### dn.src.notebook_to_markdown(src_notebook=None, \*, target_file=None, output_processors=(<function truncate_text>, ), read_encoding='utf-8', write_encoding='utf-8')
+### dn.src.notebook_to_markdown(src_notebook=None, \*, target_file=None, output_processors=(<function truncate_text>, ), read_encoding='utf-8', write_encoding='utf-8', include_outputs=True)
 
 Converts a Jupyter notebook to Markdown, applying a output text processors.
 
@@ -1705,6 +1758,22 @@ Converts a Jupyter notebook to Markdown, applying a output text processors.
   * **output_processors** ([`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – List of functions to process cell outputs.
   * **read_encoding** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Encoding for reading the source notebook.
   * **write_encoding** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Encoding for writing the Markdown file.
+  * **include_outputs** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – `False` leaves every cell’s outputs out: code and
+    Markdown cells only. Notebooks that embed outputs (images, tables) reach
+    tens or hundreds of MB, and the text a reader wants is in the cells.
+    See also [`strip_notebook_outputs()`](_autosummary/dn.src.html.md#dn.src.strip_notebook_outputs).
+
+### dn.src.strip_notebook_outputs(src, dst=None, , attachments=False)
+
+Write a copy of the notebook `src` without outputs and execution counts.
+
+Use it before archiving a notebook in git or sending it anywhere: embedded outputs
+are what make notebooks huge. `attachments=True` also drops the images pasted
+into Markdown cells. `dst` defaults to `src` with `.stripped` before the
+extension; `src` itself is never changed. Returns the path written.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### dn.src.try_to_convert_to_markdown(data, key=None, , converters=None, verbose=False)
 
@@ -1914,16 +1983,18 @@ Fetch the content of a URL.
 
 # About this build
 
-This documentation was built on **2026-11-23 07:35 UTC** from commit <a href="https://github.com/thorwhalen/dn/commit/1629d06f895e9d290055fbdc2da85435daad1c2b"><code>1629d06</code></a> on branch <code>main</code>, for **dn 0.0.21** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 00:12 UTC** from commit <a href="https://github.com/thorwhalen/dn/commit/74f2f3762a2dfff257c792c6f99e6f0c3570b491"><code>74f2f37</code></a> on branch <code>main</code>, for **dn 0.0.22** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.22) is behind the latest release on PyPI (0.0.23): `pip install dn` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/dn/commit/1629d06f895e9d290055fbdc2da85435daad1c2b"><code>1629d06f895e9d290055fbdc2da85435daad1c2b</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/dn/commit/74f2f3762a2dfff257c792c6f99e6f0c3570b491"><code>74f2f3762a2dfff257c792c6f99e6f0c3570b491</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -1934,15 +2005,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/dn</code>                                                                 |
-| Run          | <a href="https://github.com/thorwhalen/dn/actions/runs/45132059439">45132059439</a>        |
+| Run          | <a href="https://github.com/thorwhalen/dn/actions/runs/47586380681">47586380681</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>1629d06f895e9d290055fbdc2da85435daad1c2b</code> (in the history of the built commit) |
+| Event commit | <code>74f2f3762a2dfff257c792c6f99e6f0c3570b491</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.24  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -1961,14 +2032,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/dn/0.0.21/">0.0.21</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/dn/0.0.23/">0.0.23</a>, newer than the documented version (0.0.22).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/dn && cd dn
-git checkout 1629d06f895e9d290055fbdc2da85435daad1c2b
-pip install "epythet==0.2.24"
+git checkout 74f2f3762a2dfff257c792c6f99e6f0c3570b491
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

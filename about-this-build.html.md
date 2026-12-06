@@ -2,16 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-11-23 07:35 UTC** from commit <a href="https://github.com/thorwhalen/dn/commit/1629d06f895e9d290055fbdc2da85435daad1c2b"><code>1629d06</code></a> on branch <code>main</code>, for **dn 0.0.21** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 00:12 UTC** from commit <a href="https://github.com/thorwhalen/dn/commit/74f2f3762a2dfff257c792c6f99e6f0c3570b491"><code>74f2f37</code></a> on branch <code>main</code>, for **dn 0.0.22** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.22) is behind the latest release on PyPI (0.0.23): `pip install dn` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/dn/commit/1629d06f895e9d290055fbdc2da85435daad1c2b"><code>1629d06f895e9d290055fbdc2da85435daad1c2b</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/dn/commit/74f2f3762a2dfff257c792c6f99e6f0c3570b491"><code>74f2f3762a2dfff257c792c6f99e6f0c3570b491</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -22,15 +24,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/dn</code>                                                                 |
-| Run          | <a href="https://github.com/thorwhalen/dn/actions/runs/45132059439">45132059439</a>        |
+| Run          | <a href="https://github.com/thorwhalen/dn/actions/runs/47586380681">47586380681</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>1629d06f895e9d290055fbdc2da85435daad1c2b</code> (in the history of the built commit) |
+| Event commit | <code>74f2f3762a2dfff257c792c6f99e6f0c3570b491</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.24  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -49,14 +51,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/dn/0.0.21/">0.0.21</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/dn/0.0.23/">0.0.23</a>, newer than the documented version (0.0.22).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/dn && cd dn
-git checkout 1629d06f895e9d290055fbdc2da85435daad1c2b
-pip install "epythet==0.2.24"
+git checkout 74f2f3762a2dfff257c792c6f99e6f0c3570b491
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

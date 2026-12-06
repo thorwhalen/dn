@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-23T07:35:54Z",
+  "built_at": "2026-12-06T00:12:51Z",
   "package": {
     "name": "dn",
-    "version": "0.0.21",
+    "version": "0.0.22",
     "display_name": "dn",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "1629d06f895e9d290055fbdc2da85435daad1c2b",
-    "short_commit": "1629d06",
+    "commit": "74f2f3762a2dfff257c792c6f99e6f0c3570b491",
+    "short_commit": "74f2f37",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/dn",
-    "commit_url": "https://github.com/thorwhalen/dn/commit/1629d06f895e9d290055fbdc2da85435daad1c2b",
+    "commit_url": "https://github.com/thorwhalen/dn/commit/74f2f3762a2dfff257c792c6f99e6f0c3570b491",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/dn",
-    "sha": "1629d06f895e9d290055fbdc2da85435daad1c2b",
+    "sha": "74f2f3762a2dfff257c792c6f99e6f0c3570b491",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "45132059439",
-    "run_url": "https://github.com/thorwhalen/dn/actions/runs/45132059439",
+    "run_id": "47586380681",
+    "run_url": "https://github.com/thorwhalen/dn/actions/runs/47586380681",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.24",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -56,18 +56,20 @@
   },
   "site": {
     "modules_documented": 9,
-    "objects_documented": 71
+    "objects_documented": 75
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.21",
-    "relation": "same",
+    "latest": "0.0.23",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/dn && cd dn\ngit checkout 1629d06f895e9d290055fbdc2da85435daad1c2b\npip install \"epythet==0.2.24\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/dn && cd dn\ngit checkout 74f2f3762a2dfff257c792c6f99e6f0c3570b491\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.22) is behind the latest release on PyPI (0.0.23): `pip install dn` gives newer code than these docs describe."
+    ]
   }
 }

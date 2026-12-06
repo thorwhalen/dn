@@ -13,8 +13,16 @@ dn.src
       bytes_to_markdown
       default_fallback
       extensions_not_supported_by_converters
+      extract_with_record
       get_extension
       notebook_to_markdown
+      strip_notebook_outputs
       truncate_text
       try_to_convert_to_markdown
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      ExtractionRecord
    

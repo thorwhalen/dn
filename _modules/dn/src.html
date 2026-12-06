@@ -495,9 +495,16 @@
     <span class="kn">import</span><span class="w"> </span><span class="nn">pptx</span>  <span class="c1"># pip install python-pptx</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">pptx_to_markdown</span><span class="p">(</span>
-        <span class="n">pptx_bytes</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">md_inner_file_header</span><span class="o">=</span><span class="n">dflt_md_inner_file_header</span>
+        <span class="n">pptx_bytes</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">md_inner_file_header</span><span class="o">=</span><span class="n">dflt_md_inner_file_header</span><span class="p">,</span>
+        <span class="n">include_notes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Convert PowerPoint to markdown."""</span>
+<span class="w">        </span><span class="sd">"""Convert PowerPoint to markdown: ``### Slide N``, its shapes' text, its notes.</span>
+
+<span class="sd">        The speaker notes of a slide that has some follow its text under a ``Notes:``</span>
+<span class="sd">        line; ``include_notes=False`` leaves them out.</span>
+<span class="sd">        """</span>
         <span class="n">presentation</span> <span class="o">=</span> <span class="n">pptx</span><span class="o">.</span><span class="n">Presentation</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">(</span><span class="n">pptx_bytes</span><span class="p">))</span>
         <span class="n">slides</span> <span class="o">=</span> <span class="p">[]</span>
 
@@ -508,6 +515,12 @@
             <span class="k">for</span> <span class="n">shape</span> <span class="ow">in</span> <span class="n">slide</span><span class="o">.</span><span class="n">shapes</span><span class="p">:</span>
                 <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">):</span>
                     <span class="n">slide_text</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">include_notes</span> <span class="ow">and</span> <span class="n">slide</span><span class="o">.</span><span class="n">has_notes_slide</span><span class="p">:</span>
+                <span class="n">frame</span> <span class="o">=</span> <span class="n">slide</span><span class="o">.</span><span class="n">notes_slide</span><span class="o">.</span><span class="n">notes_text_frame</span>
+                <span class="n">notes</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">""</span>
+                <span class="k">if</span> <span class="n">notes</span><span class="p">:</span>
+                    <span class="n">slide_text</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Notes:</span><span class="se">\n</span><span class="si">{</span><span class="n">notes</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
             <span class="n">slides</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">slide_text</span><span class="p">))</span>
 
@@ -706,6 +719,7 @@
     <span class="n">output_processors</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span><span class="n">truncate_text</span><span class="p">,),</span>
     <span class="n">read_encoding</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"utf-8"</span><span class="p">,</span>
     <span class="n">write_encoding</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"utf-8"</span><span class="p">,</span>
+    <span class="n">include_outputs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Converts a Jupyter notebook to Markdown, applying a output text processors.</span>
@@ -718,6 +732,10 @@
 <span class="sd">        output_processors (Sequence[Callable], optional): List of functions to process cell outputs.</span>
 <span class="sd">        read_encoding (str): Encoding for reading the source notebook.</span>
 <span class="sd">        write_encoding (str): Encoding for writing the Markdown file.</span>
+<span class="sd">        include_outputs (bool): ``False`` leaves every cell's outputs out: code and</span>
+<span class="sd">            Markdown cells only. Notebooks that embed outputs (images, tables) reach</span>
+<span class="sd">            tens or hundreds of MB, and the text a reader wants is in the cells.</span>
+<span class="sd">            See also :func:`strip_notebook_outputs`.</span>
 
 
 <span class="sd">    """</span>
@@ -744,8 +762,9 @@
     <span class="k">class</span><span class="w"> </span><span class="nc">TruncateOutputPreprocessor</span><span class="p">(</span><span class="n">Preprocessor</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Preprocessor that truncates long outputs in Jupyter Notebook cells."""</span>
 
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_processors</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_processors</span><span class="p">,</span> <span class="n">include_outputs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
             <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">include_outputs</span> <span class="o">=</span> <span class="n">include_outputs</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">output_processors</span> <span class="o">=</span> <span class="n">output_processors</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">output_processors</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">process_output</span> <span class="o">=</span> <span class="n">Pipe</span><span class="p">(</span><span class="o">*</span><span class="n">output_processors</span><span class="p">)</span>
@@ -753,6 +772,8 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">process_output</span> <span class="o">=</span> <span class="n">identity</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">preprocess_cell</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cell</span><span class="p">,</span> <span class="n">resources</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">include_outputs</span> <span class="ow">and</span> <span class="s2">"outputs"</span> <span class="ow">in</span> <span class="n">cell</span><span class="p">:</span>
+                <span class="n">cell</span><span class="o">.</span><span class="n">outputs</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="k">if</span> <span class="s2">"outputs"</span> <span class="ow">in</span> <span class="n">cell</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">output</span> <span class="ow">in</span> <span class="n">cell</span><span class="o">.</span><span class="n">outputs</span><span class="p">:</span>
                     <span class="c1"># Case 1: Traditional text output</span>
@@ -780,7 +801,8 @@
     <span class="n">exporter</span> <span class="o">=</span> <span class="n">MarkdownExporter</span><span class="p">()</span>
 
     <span class="n">exporter</span><span class="o">.</span><span class="n">register_preprocessor</span><span class="p">(</span>
-        <span class="n">TruncateOutputPreprocessor</span><span class="p">(</span><span class="n">output_processors</span><span class="p">),</span> <span class="n">enabled</span><span class="o">=</span><span class="kc">True</span>
+        <span class="n">TruncateOutputPreprocessor</span><span class="p">(</span><span class="n">output_processors</span><span class="p">,</span> <span class="n">include_outputs</span><span class="o">=</span><span class="n">include_outputs</span><span class="p">),</span>
+        <span class="n">enabled</span><span class="o">=</span><span class="kc">True</span>
     <span class="p">)</span>
 
     <span class="c1"># Convert notebook</span>
@@ -805,6 +827,34 @@
 <span class="n">dflt_converters</span><span class="p">[</span><span class="s2">"ipynb"</span><span class="p">]</span> <span class="o">=</span> <span class="n">notebook_to_markdown</span>
 
 
+<div class="viewcode-block" id="strip_notebook_outputs">
+<a class="viewcode-back" href="../../_autosummary/dn.src.html#dn.src.strip_notebook_outputs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">strip_notebook_outputs</span><span class="p">(</span>
+    <span class="n">src</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">dst</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">attachments</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write a copy of the notebook ``src`` without outputs and execution counts.</span>
+
+<span class="sd">    Use it before archiving a notebook in git or sending it anywhere: embedded outputs</span>
+<span class="sd">    are what make notebooks huge. ``attachments=True`` also drops the images pasted</span>
+<span class="sd">    into Markdown cells. ``dst`` defaults to ``src`` with ``.stripped`` before the</span>
+<span class="sd">    extension; ``src`` itself is never changed. Returns the path written.</span>
+<span class="sd">    """</span>
+    <span class="n">base</span><span class="p">,</span> <span class="n">ext</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">src</span><span class="p">)</span>
+    <span class="n">dst</span> <span class="o">=</span> <span class="n">dst</span> <span class="k">if</span> <span class="n">dst</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">.stripped</span><span class="si">{</span><span class="n">ext</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">dst</span><span class="p">)</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">samefile</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">dst</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"dst must differ from src: the source is never overwritten"</span><span class="p">)</span>
+    <span class="n">nb</span> <span class="o">=</span> <span class="n">nbformat</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">as_version</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">nb</span><span class="o">.</span><span class="n">cells</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">cell</span><span class="o">.</span><span class="n">cell_type</span> <span class="o">==</span> <span class="s2">"code"</span><span class="p">:</span>
+            <span class="n">cell</span><span class="o">.</span><span class="n">outputs</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">cell</span><span class="o">.</span><span class="n">execution_count</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">attachments</span><span class="p">:</span>
+            <span class="n">cell</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"attachments"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">nbformat</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">nb</span><span class="p">,</span> <span class="n">dst</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">dst</span></div>
+
+
+
 <span class="c1"># --------------------------------------------------------------------------------------</span>
 
 <span class="sd">"""</span>
@@ -813,6 +863,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">binascii</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">mimetypes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Union</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
@@ -1219,6 +1270,85 @@
 <span class="c1">#     return target_store_egress(target_store)</span>
 
 
+<span class="c1"># --------------------------------------------------------------------------------------</span>
+<span class="c1"># What a conversion did: the per-file extraction record</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_name_of</span><span class="p">(</span><span class="n">converter</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">converter</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">converter</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span>
+
+
+<div class="viewcode-block" id="ExtractionRecord">
+<a class="viewcode-back" href="../../_autosummary/dn.src.html#dn.src.ExtractionRecord">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ExtractionRecord</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What converting one file did, so "no text" can be told from "it failed".</span>
+
+<span class="sd">    ``converter`` is the name of the converter that ran, or ``'fallback'`` when none</span>
+<span class="sd">    handled the format (the fallback only decodes bytes as text: for a format dn does</span>
+<span class="sd">    not support, such as Keynote, what comes out is not the document's text).</span>
+<span class="sd">    ``empty`` is true when the conversion succeeded and produced no text (a scan that</span>
+<span class="sd">    needs OCR, an empty sheet). ``error`` is the exception's text when the conversion</span>
+<span class="sd">    failed and produced nothing. ``failed_attempts`` lists converters that raised</span>
+<span class="sd">    before the one that produced the text (or the fallback did): a non-empty tuple</span>
+<span class="sd">    with ``error`` None means the text is from a later attempt, not from a failure.</span>
+<span class="sd">    """</span>
+
+    <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">input_format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">converter</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">bytes_in</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">chars_out</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">empty</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">error</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">failed_attempts</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">supported</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""False when no converter handled the format (the fallback ran or nothing did)."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">converter</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"fallback"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="extract_with_record">
+<a class="viewcode-back" href="../../_autosummary/dn.src.html#dn.src.extract_with_record">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">extract_with_record</span><span class="p">(</span>
+    <span class="n">b</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">input_format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ExtractionRecord</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Convert like :func:`bytes_to_markdown`, and say what happened; never raises.</span>
+
+<span class="sd">    A conversion that raises gives ``("", record)`` with ``record.error`` set. Takes</span>
+<span class="sd">    the keyword arguments of :func:`bytes_to_markdown` (``key=...`` names the file in</span>
+<span class="sd">    the record).</span>
+
+<span class="sd">    &gt;&gt;&gt; text, rec = extract_with_record(b"plain words", "txt", converters={})</span>
+<span class="sd">    &gt;&gt;&gt; (rec.converter, rec.supported, rec.empty, rec.chars_out)</span>
+<span class="sd">    ('fallback', False, False, 11)</span>
+<span class="sd">    &gt;&gt;&gt; text, rec = extract_with_record(b"", "txt", converters={"txt": lambda b: b.decode()})</span>
+<span class="sd">    &gt;&gt;&gt; (rec.supported, rec.empty)</span>
+<span class="sd">    (True, True)</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="s2">"record"</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"extract_with_record fills its own record; do not pass one"</span><span class="p">)</span>
+    <span class="n">info</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"key"</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">bytes_to_markdown</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">input_format</span><span class="p">,</span> <span class="n">record</span><span class="o">=</span><span class="n">info</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - the point is to report, not to raise</span>
+        <span class="n">info</span><span class="p">[</span><span class="s2">"error"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">info</span><span class="p">[</span><span class="s2">"failed_attempts"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"failed_attempts"</span><span class="p">,</span> <span class="p">()))</span>
+        <span class="k">return</span> <span class="s2">""</span><span class="p">,</span> <span class="n">ExtractionRecord</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="n">bytes_in</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">b</span><span class="p">),</span> <span class="o">**</span><span class="n">info</span><span class="p">)</span>
+    <span class="n">info</span><span class="p">[</span><span class="s2">"failed_attempts"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"failed_attempts"</span><span class="p">,</span> <span class="p">()))</span>
+    <span class="k">return</span> <span class="n">text</span><span class="p">,</span> <span class="n">ExtractionRecord</span><span class="p">(</span>
+        <span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+        <span class="n">bytes_in</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">b</span><span class="p">),</span>
+        <span class="n">chars_out</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
+        <span class="n">empty</span><span class="o">=</span><span class="ow">not</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span>
+        <span class="o">**</span><span class="n">info</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="bytes_to_markdown">
 <a class="viewcode-back" href="../../_autosummary/dn.src.html#dn.src.bytes_to_markdown">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">bytes_to_markdown</span><span class="p">(</span>
@@ -1231,6 +1361,7 @@
     <span class="n">ext_to_input_format</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span>
     <span class="n">try_bytes_detection</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Convert bytes to markdown text using a flexible detection strategy.</span>
@@ -1250,6 +1381,9 @@
 <span class="sd">        ext_to_input_format (Callable): Function to extract format from key</span>
 <span class="sd">        try_bytes_detection (bool): Whether to try content detection from bytes</span>
 <span class="sd">        verbose (bool): Whether to print detection information</span>
+<span class="sd">        record (dict, optional): Filled with what happened: ``input_format`` and</span>
+<span class="sd">            ``converter`` (the converter's name, or ``'fallback'`` when none handled</span>
+<span class="sd">            the format). See :func:`extract_with_record`.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        str: Markdown-formatted text</span>
@@ -1274,13 +1408,24 @@
             <span class="n">key_info</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">] "</span> <span class="k">if</span> <span class="n">key</span> <span class="k">else</span> <span class="s2">""</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key_info</span><span class="si">}{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_convert</span><span class="p">(</span><span class="n">converter</span><span class="p">,</span> <span class="n">fmt</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">record</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">input_format</span><span class="o">=</span><span class="n">fmt</span><span class="p">,</span> <span class="n">converter</span><span class="o">=</span><span class="n">_name_of</span><span class="p">(</span><span class="n">converter</span><span class="p">))</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">converter</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># a failure that a later attempt may hide</span>
+                <span class="n">attempts</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"failed_attempts"</span><span class="p">,</span> <span class="p">[])</span>
+                <span class="n">attempts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fmt</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">raise</span>
+
     <span class="c1"># Strategy 1: Use provided input_format</span>
     <span class="k">if</span> <span class="n">input_format</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">_log</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Using provided input format: </span><span class="si">{</span><span class="n">input_format</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">format_key</span> <span class="o">=</span> <span class="n">input_format</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
         <span class="n">converter</span> <span class="o">=</span> <span class="n">converters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">format_key</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">converter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">converter</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">_convert</span><span class="p">(</span><span class="n">converter</span><span class="p">,</span> <span class="n">format_key</span><span class="p">)</span>
 
     <span class="c1"># Strategy 2: Extract format from key</span>
     <span class="k">if</span> <span class="n">input_format</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">ext_to_input_format</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -1290,7 +1435,7 @@
             <span class="n">_log</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Detected format from key: </span><span class="si">{</span><span class="n">format_key</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="n">converter</span> <span class="o">=</span> <span class="n">converters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">format_key</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">converter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">converter</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">_convert</span><span class="p">(</span><span class="n">converter</span><span class="p">,</span> <span class="n">format_key</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
             <span class="n">_log</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error extracting format from key: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
@@ -1303,7 +1448,7 @@
                 <span class="n">_log</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Detected content type: </span><span class="si">{</span><span class="n">content_type</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                 <span class="n">converter</span> <span class="o">=</span> <span class="n">converters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">content_type</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
                 <span class="k">if</span> <span class="n">converter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="n">converter</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="n">_convert</span><span class="p">(</span><span class="n">converter</span><span class="p">,</span> <span class="n">content_type</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
 
             <span class="c1"># If unknown, try common formats in a reasonable order</span>
             <span class="k">if</span> <span class="n">content_type</span> <span class="o">==</span> <span class="s2">"unknown"</span><span class="p">:</span>
@@ -1314,7 +1459,7 @@
                     <span class="k">if</span> <span class="n">fmt</span> <span class="ow">in</span> <span class="n">converters</span><span class="p">:</span>
                         <span class="n">_log</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Attempting conversion as </span><span class="si">{</span><span class="n">fmt</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
                         <span class="k">try</span><span class="p">:</span>
-                            <span class="n">result</span> <span class="o">=</span> <span class="n">converters</span><span class="p">[</span><span class="n">fmt</span><span class="p">](</span><span class="n">b</span><span class="p">)</span>
+                            <span class="n">result</span> <span class="o">=</span> <span class="n">_convert</span><span class="p">(</span><span class="n">converters</span><span class="p">[</span><span class="n">fmt</span><span class="p">],</span> <span class="n">fmt</span><span class="p">)</span>
                             <span class="n">_log</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Successfully converted content as </span><span class="si">{</span><span class="n">fmt</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                             <span class="k">return</span> <span class="n">result</span>
                         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
@@ -1325,6 +1470,8 @@
     <span class="c1"># Strategy 4: Use fallback</span>
     <span class="n">_log</span><span class="p">(</span><span class="s2">"Using fallback converter"</span><span class="p">)</span>
     <span class="n">detected_format</span> <span class="o">=</span> <span class="n">input_format</span> <span class="ow">or</span> <span class="p">(</span><span class="n">key</span> <span class="ow">and</span> <span class="n">get_extension</span><span class="p">(</span><span class="n">key</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">"unknown"</span>
+    <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">record</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">input_format</span><span class="o">=</span><span class="n">detected_format</span><span class="p">,</span> <span class="n">converter</span><span class="o">=</span><span class="s2">"fallback"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">fallback</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">detected_format</span><span class="p">)</span></div>
 
 
@@ -1342,6 +1489,7 @@
     <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">old_to_new_key</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span> <span class="o">+</span> <span class="s2">".md"</span><span class="p">,</span>
     <span class="n">target_store_egress</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Mapping</span><span class="p">],</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">identity</span><span class="p">,</span>
+    <span class="n">records</span><span class="p">:</span> <span class="n">MutableMapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"ExtractionRecord"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Converts files to markdown using the enhanced bytes_to_markdown function.</span>
@@ -1356,6 +1504,10 @@
 <span class="sd">        verbose: Whether to print detection information</span>
 <span class="sd">        old_to_new_key: Function to transform source keys to target keys</span>
 <span class="sd">        target_store_egress: Function to process the target store before returning</span>
+<span class="sd">        records: A mapping filled with one :class:`ExtractionRecord` per source key</span>
+<span class="sd">            (converter used, bytes in, characters out, ``empty``, ``error``). Given</span>
+<span class="sd">            one, a file whose conversion raises no longer stops the run: it gets a</span>
+<span class="sd">            record with the error and no target entry.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        Result of applying target_store_egress to the target store</span>
@@ -1377,6 +1529,19 @@
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Converting </span><span class="si">{</span><span class="n">src_key</span><span class="si">}</span><span class="s2"> to markdown"</span><span class="p">)</span>
 
         <span class="n">target_key</span> <span class="o">=</span> <span class="n">old_to_new_key</span><span class="p">(</span><span class="n">src_key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">records</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">text</span><span class="p">,</span> <span class="n">records</span><span class="p">[</span><span class="n">src_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">extract_with_record</span><span class="p">(</span>
+                <span class="n">src_bytes</span><span class="p">,</span>
+                <span class="n">key</span><span class="o">=</span><span class="n">src_key</span><span class="p">,</span>
+                <span class="n">converters</span><span class="o">=</span><span class="n">converters</span><span class="p">,</span>
+                <span class="n">fallback</span><span class="o">=</span><span class="n">fallback</span><span class="p">,</span>
+                <span class="n">ext_to_input_format</span><span class="o">=</span><span class="n">ext_to_input_format</span><span class="p">,</span>
+                <span class="n">try_bytes_detection</span><span class="o">=</span><span class="n">try_bytes_detection</span><span class="p">,</span>
+                <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">records</span><span class="p">[</span><span class="n">src_key</span><span class="p">]</span><span class="o">.</span><span class="n">error</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">target_store</span><span class="p">[</span><span class="n">target_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span>
+            <span class="k">continue</span>
         <span class="n">target_store</span><span class="p">[</span><span class="n">target_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">bytes_to_markdown</span><span class="p">(</span>
             <span class="n">src_bytes</span><span class="p">,</span>
             <span class="n">input_format</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>  <span class="c1"># We'll detect from key or bytes</span>
@@ -1429,7 +1594,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=d500cd98"></script>
+</div><script src="../../_static/documentation_options.js?v=f5b15773"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
