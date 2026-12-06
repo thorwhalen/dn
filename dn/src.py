@@ -245,9 +245,16 @@ with ignore_import_errors:
     import pptx  # pip install python-pptx
 
     def pptx_to_markdown(
-        pptx_bytes: bytes, *, md_inner_file_header=dflt_md_inner_file_header
+        pptx_bytes: bytes,
+        *,
+        md_inner_file_header=dflt_md_inner_file_header,
+        include_notes: bool = True,
     ) -> str:
-        """Convert PowerPoint to markdown."""
+        """Convert PowerPoint to markdown: ``### Slide N``, its shapes' text, its notes.
+
+        The speaker notes of a slide that has some follow its text under a ``Notes:``
+        line; ``include_notes=False`` leaves them out.
+        """
         presentation = pptx.Presentation(io.BytesIO(pptx_bytes))
         slides = []
 
@@ -258,6 +265,12 @@ with ignore_import_errors:
             for shape in slide.shapes:
                 if hasattr(shape, "text"):
                     slide_text.append(shape.text)
+
+            if include_notes and slide.has_notes_slide:
+                frame = slide.notes_slide.notes_text_frame
+                notes = frame.text.strip() if frame is not None else ""
+                if notes:
+                    slide_text.append(f"\nNotes:\n{notes}")
 
             slides.append("\n".join(slide_text))
 
@@ -448,6 +461,7 @@ def notebook_to_markdown(
     output_processors: Sequence[Callable[[str], str]] = (truncate_text,),
     read_encoding: str = "utf-8",
     write_encoding: str = "utf-8",
+    include_outputs: bool = True,
 ):
     """
     Converts a Jupyter notebook to Markdown, applying a output text processors.
@@ -460,6 +474,10 @@ def notebook_to_markdown(
         output_processors (Sequence[Callable], optional): List of functions to process cell outputs.
         read_encoding (str): Encoding for reading the source notebook.
         write_encoding (str): Encoding for writing the Markdown file.
+        include_outputs (bool): ``False`` leaves every cell's outputs out: code and
+            Markdown cells only. Notebooks that embed outputs (images, tables) reach
+            tens or hundreds of MB, and the text a reader wants is in the cells.
+            See also :func:`strip_notebook_outputs`.
 
 
     """
@@ -486,8 +504,9 @@ def notebook_to_markdown(
     class TruncateOutputPreprocessor(Preprocessor):
         """Preprocessor that truncates long outputs in Jupyter Notebook cells."""
 
-        def __init__(self, output_processors, **kwargs) -> None:
+        def __init__(self, output_processors, include_outputs=True, **kwargs) -> None:
             super().__init__(**kwargs)
+            self.include_outputs = include_outputs
             self.output_processors = output_processors
             if self.output_processors:
                 self.process_output = Pipe(*output_processors)
@@ -495,6 +514,8 @@ def notebook_to_markdown(
                 self.process_output = identity
 
         def preprocess_cell(self, cell, resources, index):
+            if not self.include_outputs and "outputs" in cell:
+                cell.outputs = []
             if "outputs" in cell:
                 for output in cell.outputs:
                     # Case 1: Traditional text output
@@ -522,7 +543,8 @@ def notebook_to_markdown(
     exporter = MarkdownExporter()
 
     exporter.register_preprocessor(
-        TruncateOutputPreprocessor(output_processors), enabled=True
+        TruncateOutputPreprocessor(output_processors, include_outputs=include_outputs),
+        enabled=True
     )
 
     # Convert notebook
@@ -546,6 +568,31 @@ def notebook_to_markdown(
 dflt_converters["ipynb"] = notebook_to_markdown
 
 
+def strip_notebook_outputs(
+    src: str, dst: str | None = None, *, attachments: bool = False
+) -> str:
+    """Write a copy of the notebook ``src`` without outputs and execution counts.
+
+    Use it before archiving a notebook in git or sending it anywhere: embedded outputs
+    are what make notebooks huge. ``attachments=True`` also drops the images pasted
+    into Markdown cells. ``dst`` defaults to ``src`` with ``.stripped`` before the
+    extension; ``src`` itself is never changed. Returns the path written.
+    """
+    base, ext = os.path.splitext(src)
+    dst = dst if dst is not None else f"{base}.stripped{ext}"
+    if os.path.exists(dst) and os.path.samefile(src, dst):
+        raise ValueError("dst must differ from src: the source is never overwritten")
+    nb = nbformat.read(src, as_version=4)
+    for cell in nb.cells:
+        if cell.cell_type == "code":
+            cell.outputs = []
+            cell.execution_count = None
+        if attachments:
+            cell.pop("attachments", None)
+    nbformat.write(nb, dst)
+    return dst
+
+
 # --------------------------------------------------------------------------------------
 
 """
@@ -554,6 +601,7 @@ Functions for detecting content types and converting various formats to markdown
 
 import io
 import binascii
+from dataclasses import dataclass
 import mimetypes
 from typing import Optional, Dict, Any, Union
 from collections.abc import Callable
@@ -951,6 +999,79 @@ def _resolve_src_bytes_store_and_target_text_store(src_files, target_store):
 #     return target_store_egress(target_store)
 
 
+# --------------------------------------------------------------------------------------
+# What a conversion did: the per-file extraction record
+
+
+def _name_of(converter) -> str:
+    return getattr(converter, "__name__", None) or type(converter).__name__
+
+
+@dataclass(frozen=True)
+class ExtractionRecord:
+    """What converting one file did, so "no text" can be told from "it failed".
+
+    ``converter`` is the name of the converter that ran, or ``'fallback'`` when none
+    handled the format (the fallback only decodes bytes as text: for a format dn does
+    not support, such as Keynote, what comes out is not the document's text).
+    ``empty`` is true when the conversion succeeded and produced no text (a scan that
+    needs OCR, an empty sheet). ``error`` is the exception's text when the conversion
+    failed and produced nothing. ``failed_attempts`` lists converters that raised
+    before the one that produced the text (or the fallback did): a non-empty tuple
+    with ``error`` None means the text is from a later attempt, not from a failure.
+    """
+
+    key: str | None = None
+    input_format: str | None = None
+    converter: str | None = None
+    bytes_in: int = 0
+    chars_out: int = 0
+    empty: bool = False
+    error: str | None = None
+    failed_attempts: tuple[str, ...] = ()
+
+    @property
+    def supported(self) -> bool:
+        """False when no converter handled the format (the fallback ran or nothing did)."""
+        return self.converter not in (None, "fallback")
+
+
+def extract_with_record(
+    b: bytes, input_format: str | None = None, **kwargs
+) -> tuple[str, ExtractionRecord]:
+    """Convert like :func:`bytes_to_markdown`, and say what happened; never raises.
+
+    A conversion that raises gives ``("", record)`` with ``record.error`` set. Takes
+    the keyword arguments of :func:`bytes_to_markdown` (``key=...`` names the file in
+    the record).
+
+    >>> text, rec = extract_with_record(b"plain words", "txt", converters={})
+    >>> (rec.converter, rec.supported, rec.empty, rec.chars_out)
+    ('fallback', False, False, 11)
+    >>> text, rec = extract_with_record(b"", "txt", converters={"txt": lambda b: b.decode()})
+    >>> (rec.supported, rec.empty)
+    (True, True)
+    """
+    if "record" in kwargs:
+        raise TypeError("extract_with_record fills its own record; do not pass one")
+    info: dict = {}
+    key = kwargs.get("key")
+    try:
+        text = bytes_to_markdown(b, input_format, record=info, **kwargs)
+    except Exception as error:  # noqa: BLE001 - the point is to report, not to raise
+        info["error"] = f"{type(error).__name__}: {error}"
+        info["failed_attempts"] = tuple(info.get("failed_attempts", ()))
+        return "", ExtractionRecord(key=key, bytes_in=len(b), **info)
+    info["failed_attempts"] = tuple(info.get("failed_attempts", ()))
+    return text, ExtractionRecord(
+        key=key,
+        bytes_in=len(b),
+        chars_out=len(text),
+        empty=not text.strip(),
+        **info,
+    )
+
+
 def bytes_to_markdown(
     b: bytes,
     input_format: str | None = None,
@@ -961,6 +1082,7 @@ def bytes_to_markdown(
     ext_to_input_format: Callable[[str], str] = lambda x: x,
     try_bytes_detection: bool = True,
     verbose: bool = False,
+    record: dict | None = None,
 ) -> str:
     """
     Convert bytes to markdown text using a flexible detection strategy.
@@ -980,6 +1102,9 @@ def bytes_to_markdown(
         ext_to_input_format (Callable): Function to extract format from key
         try_bytes_detection (bool): Whether to try content detection from bytes
         verbose (bool): Whether to print detection information
+        record (dict, optional): Filled with what happened: ``input_format`` and
+            ``converter`` (the converter's name, or ``'fallback'`` when none handled
+            the format). See :func:`extract_with_record`.
 
     Returns:
         str: Markdown-formatted text
@@ -1004,13 +1129,24 @@ def bytes_to_markdown(
             key_info = f"[{key}] " if key else ""
             print(f"{key_info}{msg}")
 
+    def _convert(converter, fmt):
+        if record is not None:
+            record.update(input_format=fmt, converter=_name_of(converter))
+        try:
+            return converter(b)
+        except Exception as error:
+            if record is not None:  # a failure that a later attempt may hide
+                attempts = record.setdefault("failed_attempts", [])
+                attempts.append(f"{fmt}: {type(error).__name__}: {error}")
+            raise
+
     # Strategy 1: Use provided input_format
     if input_format is not None:
         _log(f"Using provided input format: {input_format}")
         format_key = input_format.lower()
         converter = converters.get(format_key)
         if converter is not None:
-            return converter(b)
+            return _convert(converter, format_key)
 
     # Strategy 2: Extract format from key
     if input_format is None and key is not None and ext_to_input_format is not None:
@@ -1020,7 +1156,7 @@ def bytes_to_markdown(
             _log(f"Detected format from key: {format_key}")
             converter = converters.get(format_key)
             if converter is not None:
-                return converter(b)
+                return _convert(converter, format_key)
         except Exception as e:
             _log(f"Error extracting format from key: {str(e)}")
 
@@ -1033,7 +1169,7 @@ def bytes_to_markdown(
                 _log(f"Detected content type: {content_type}")
                 converter = converters.get(content_type.lower())
                 if converter is not None:
-                    return converter(b)
+                    return _convert(converter, content_type.lower())
 
             # If unknown, try common formats in a reasonable order
             if content_type == "unknown":
@@ -1044,7 +1180,7 @@ def bytes_to_markdown(
                     if fmt in converters:
                         _log(f"Attempting conversion as {fmt}...")
                         try:
-                            result = converters[fmt](b)
+                            result = _convert(converters[fmt], fmt)
                             _log(f"Successfully converted content as {fmt}")
                             return result
                         except Exception as e:
@@ -1055,6 +1191,8 @@ def bytes_to_markdown(
     # Strategy 4: Use fallback
     _log("Using fallback converter")
     detected_format = input_format or (key and get_extension(key)) or "unknown"
+    if record is not None:
+        record.update(input_format=detected_format, converter="fallback")
     return fallback(b, detected_format)
 
 
@@ -1069,6 +1207,7 @@ def bytes_store_to_markdown_store(
     verbose: bool = False,
     old_to_new_key: Callable[[str], str] = lambda x: x + ".md",
     target_store_egress: Callable[[Mapping], Any] = identity,
+    records: MutableMapping[str, "ExtractionRecord"] | None = None,
 ) -> Any:
     """
     Converts files to markdown using the enhanced bytes_to_markdown function.
@@ -1083,6 +1222,10 @@ def bytes_store_to_markdown_store(
         verbose: Whether to print detection information
         old_to_new_key: Function to transform source keys to target keys
         target_store_egress: Function to process the target store before returning
+        records: A mapping filled with one :class:`ExtractionRecord` per source key
+            (converter used, bytes in, characters out, ``empty``, ``error``). Given
+            one, a file whose conversion raises no longer stops the run: it gets a
+            record with the error and no target entry.
 
     Returns:
         Result of applying target_store_egress to the target store
@@ -1104,6 +1247,19 @@ def bytes_store_to_markdown_store(
             print(f"Converting {src_key} to markdown")
 
         target_key = old_to_new_key(src_key)
+        if records is not None:
+            text, records[src_key] = extract_with_record(
+                src_bytes,
+                key=src_key,
+                converters=converters,
+                fallback=fallback,
+                ext_to_input_format=ext_to_input_format,
+                try_bytes_detection=try_bytes_detection,
+                verbose=verbose,
+            )
+            if records[src_key].error is None:
+                target_store[target_key] = text
+            continue
         target_store[target_key] = bytes_to_markdown(
             src_bytes,
             input_format=None,  # We'll detect from key or bytes
