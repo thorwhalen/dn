@@ -241,7 +241,7 @@ pdf_outline("book.pdf", max_level=1)  # the chapters: (level, title, page, label
 markdown_sections(open("report.md").read())  # line_start / line_end instead of pages
 ```
 
-`max_level` (default 3) sets how deep the cut goes; deeper headings stay inside their parent. Keys are stable for the same input and `max_level`: outline entry number *k* is always `seq` *k*, and `seq` 0 is reserved for the text before the first entry. For an ebook, compose: `markdown_sections(ebook_to_markdown('book.epub'))`. A PDF with no bookmarks raises and says what to pass: `outline=[OutlineEntry(level, title, page), ...]` for the headings you know. For a scanned book whose printed numbers differ from the PDF's page numbers, set each entry's `label`, or pass `page_label=lambda page: str(page - 2)` to label every page; `strict=True` refuses an outline whose pages go backwards. `page_text=` swaps the text extractor (an OCR result, another library).
+`max_level` (default 3) sets how deep the cut goes; deeper headings stay inside their parent. Keys are stable for the same input and `max_level`: outline entry number *k* is always `seq` *k*, and `seq` 0 is reserved for the text before the first entry. For an ebook, compose: `markdown_sections(ebook_to_markdown('book.epub'))`. A PDF with no bookmarks raises and says what to pass: `outline=[OutlineEntry(level, title, page), ...]` for the headings you know. For a scanned book whose printed numbers differ from the PDF's page numbers, pass `page_label=lambda page: str(page - 2)` to label every page (an entry's own `label` covers only the page it starts on); `strict=True` refuses an outline whose pages go backwards. `page_text=` swaps the text extractor (an OCR result, another library).
 
 ## Scanned PDFs (OCR)
 

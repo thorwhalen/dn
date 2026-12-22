@@ -400,11 +400,10 @@ def pdf_sections(
         page_label: ``page -> str``, the printed number of a 1-based physical
             page, for ``label_start``, ``label_end`` and the markers (a scanned
             book: ``lambda page: str(page - 2)``). When omitted, the ``label``
-            of a caller-built ``outline`` entry is used for its page. The other
-            pages keep the PDF's own page labels; in a PDF that declares none,
-            they are numbered on from the nearest labelled entry before them
-            (the first one, for pages ahead of it) when its label is a number,
-            else by their physical number.
+            of a caller-built ``outline`` entry is used for its page only: the
+            other pages (markers, ``label_end``) keep the PDF's own page labels,
+            or their physical numbers, so pass ``page_label`` when the printed
+            numbers are offset from those.
         strict: Raise if an entry's page is not in the PDF, or the entries'
             pages go backwards, instead of clamping and sorting them (for a hand-made outline, that is likely a typo).
         header_chars: Text above a section's title on its page stays with that
@@ -468,15 +467,6 @@ def pdf_sections(
     for e in outline or ():
         if e.label is not None:
             entry_labels.setdefault(min(e.page, n_pages) - 1, e.label)
-    # Printed number minus physical index, at each page with a decimal label: it
-    # numbers the other pages of a PDF that declares no page labels of its own.
-    offsets = {}
-    if "/PageLabels" not in reader.trailer["/Root"]:
-        offsets = {
-            i: int(label) - i
-            for i, label in sorted(entry_labels.items())
-            if str(label).isdecimal()
-        }
     # Outline order is reading order in a well-formed PDF; a stable sort repairs
     # the rare out-of-order bookmark without disturbing same-page entries.
     entries = sorted(entries, key=lambda e: e.page)
@@ -494,11 +484,6 @@ def pdf_sections(
             return page_label(index + 1)
         if index in entry_labels:
             return entry_labels[index]
-        if offsets:
-            # the nearest labelled page before this one, else the first after it
-            at = max((i for i in offsets if i < index), default=min(offsets))
-            if index + offsets[at] >= 1:
-                return str(index + offsets[at])
         return labels[index] if index < len(labels) else str(index + 1)
 
     # Where each entry starts: (page index, character offset in that page's text).

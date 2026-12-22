@@ -289,9 +289,9 @@ def test_outline_labels_and_page_label_give_printed_numbers():
     outline = [OutlineEntry(1, "One", 2, "1"), OutlineEntry(1, "Two", 4, "3")]
 
     _, one, two = pdf_sections(pdf, outline=outline)
-    # The entries' labels number the other pages of a PDF without labels.
-    assert (one.label_start, one.label_end, two.label_start) == ("1", "2", "3")
-    assert "<!-- page 2 -->" in one.text
+    # An entry's label is used on its own page; other pages keep their number.
+    assert (one.label_start, one.label_end, two.label_start) == ("1", "3", "3")
+    assert "<!-- page 3 -->" in one.text
 
     front, one, two = pdf_sections(
         pdf, outline=outline, page_label=lambda page: f"p{page - 1}"
