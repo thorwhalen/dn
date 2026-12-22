@@ -18,7 +18,7 @@ starts. Together the sections hold the whole text (give or take whitespace, and
 a markdown preamble made only of HTML comments, which is dropped).
 
 **Keys are stable** for the same input and the same ``max_level``: in a PDF,
-outline entry number *k* always gets ``seq`` *k* (``seq`` 0 is reserved for the
+outline entry number *k*, counted in page order, gets ``seq`` *k* (``seq`` 0 is reserved for the
 text before the first entry, whether or not there is any), so a change of text
 extractor moves boundaries but never renumbers.
 
@@ -416,8 +416,10 @@ def pdf_sections(
             header.
 
     Returns:
-        A list of :class:`Section`, in reading order. Entry number *k* of the
-        outline has ``seq`` *k* (from 1); ``seq`` 0 is the front matter.
+        A list of :class:`Section`, in reading order. Entry number *k* (from 1),
+        counted in page order among the entries within ``max_level``, has ``seq``
+        *k* (``strict=True`` refuses an outline where that is not the order
+        given); ``seq`` 0 is the front matter.
 
     Raises:
         ValueError: If there is no outline to cut at; the message says what to
@@ -461,12 +463,17 @@ def pdf_sections(
                     f"comes after {previous.title!r} (page {previous.page})."
                 )
             previous = entry
-    # A caller's labels, by page index; the first entry on a page wins. The PDF's
-    # own outline carries the PDF's labels, which label_of already gives.
+    def index_of(page):
+        """The 0-based index of an entry's page, clamped into the PDF."""
+        return max(1, min(page, n_pages)) - 1
+
+    # A caller's labels, by page index; the first entry on a page wins, and an
+    # entry whose page is not in the PDF labels none. The PDF's own outline carries
+    # the PDF's labels, which label_of already gives.
     entry_labels: dict = {}
     for e in outline or ():
-        if e.label is not None:
-            entry_labels.setdefault(min(e.page, n_pages) - 1, e.label)
+        if e.label is not None and 1 <= e.page <= n_pages:
+            entry_labels.setdefault(e.page - 1, e.label)
     # Outline order is reading order in a well-formed PDF; a stable sort repairs
     # the rare out-of-order bookmark without disturbing same-page entries.
     entries = sorted(entries, key=lambda e: e.page)
@@ -503,7 +510,7 @@ def pdf_sections(
         return bool(key) and any(key in heads(i) for i in near if i != index)
 
     for entry in entries:
-        index = min(entry.page, n_pages) - 1
+        index = index_of(entry.page)
         same_page = bool(starts) and starts[-1][0] == index
         floor = search_from if same_page else 0
         found = _find_title(text_of(index), entry.title, start=floor)
