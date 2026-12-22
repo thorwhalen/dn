@@ -463,6 +463,7 @@ def pdf_sections(
                     f"comes after {previous.title!r} (page {previous.page})."
                 )
             previous = entry
+
     def index_of(page):
         """The 0-based index of an entry's page, clamped into the PDF."""
         return max(1, min(page, n_pages)) - 1
