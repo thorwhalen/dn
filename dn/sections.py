@@ -102,7 +102,8 @@ class OutlineEntry:
     outermost ancestor bookmark down to this one. ``top`` is the vertical
     coordinate the bookmark points at (PDF points from the page's bottom), when
     its destination gives one: :func:`pdf_sections` cuts there when the title
-    cannot be found in the text.
+    cannot be found in the text. In an outline you build for
+    :func:`pdf_sections`, ``label`` sets the printed number it reports.
     """
 
     level: int
@@ -369,6 +370,8 @@ def pdf_sections(
     outline: Optional[Iterable] = None,
     page_text: Optional[Callable] = None,
     page_marker: Optional[str] = DFLT_PAGE_MARKER,
+    page_label: Optional[Callable[[int], str]] = None,
+    strict: bool = False,
     header_chars: int = DFLT_HEADER_CHARS,
     header_span: int = DFLT_HEADER_SPAN,
 ) -> list:
@@ -394,6 +397,15 @@ def pdf_sections(
             reader can cite the page. A format string with ``{label}`` (the
             printed page number) and ``{page}`` (the 1-based physical page).
             ``None`` for no markers.
+        page_label: ``page -> str``, the printed number of a 1-based physical
+            page, for ``label_start``, ``label_end`` and the markers (a scanned
+            book: ``lambda page: str(page - 2)``). When omitted, the ``label``
+            of a caller-built ``outline`` entry is used for its page only: the
+            other pages (markers, ``label_end``) keep the PDF's own page labels,
+            or their physical numbers, so pass ``page_label`` when the printed
+            numbers are offset from those.
+        strict: Raise if an entry's page is not in the PDF, or the entries'
+            pages go backwards, instead of clamping and sorting them (for a hand-made outline, that is likely a typo).
         header_chars: Text above a section's title on its page stays with that
             section when it is at most this long (a running header, a "CHAPTER
             2" label, an epigraph), unless a line of it ends a sentence and is
@@ -409,7 +421,8 @@ def pdf_sections(
 
     Raises:
         ValueError: If there is no outline to cut at; the message says what to
-            pass instead.
+            pass instead. With ``strict``, also if an entry's page is outside the
+            PDF or before the previous entry's.
 
     >>> sections = pdf_sections('book.pdf')  # doctest: +SKIP
     >>> sections[40].key, sections[40].page_start, sections[40].label_start  # doctest: +SKIP
@@ -421,6 +434,7 @@ def pdf_sections(
             label="1", page=1
         )  # a bad placeholder fails here, not mid-run
     if outline is not None:
+        outline = list(outline)  # checked and read for labels before filtering
         entries = [e for e in outline if e.level <= max_level]
     else:
         entries = pdf_outline(reader, max_level=max_level)
@@ -431,12 +445,33 @@ def pdf_sections(
             "headings you know, or cut dn.pdf_to_markdown's output with "
             "markdown_sections (one section per page)."
         )
+    n_pages = len(reader.pages)
+    if strict:
+        given = entries if outline is None else outline
+        previous = None
+        for entry in given:
+            if not 1 <= entry.page <= n_pages:
+                raise ValueError(
+                    f"Outline entry {entry.title!r} is on page {entry.page}, but the "
+                    f"PDF has pages 1 to {n_pages}."
+                )
+            if previous is not None and entry.page < previous.page:
+                raise ValueError(
+                    f"Outline pages go backwards: {entry.title!r} (page {entry.page}) "
+                    f"comes after {previous.title!r} (page {previous.page})."
+                )
+            previous = entry
+    # A caller's labels, by page index; the first entry on a page wins. The PDF's
+    # own outline carries the PDF's labels, which label_of already gives.
+    entry_labels: dict = {}
+    for e in outline or ():
+        if e.label is not None:
+            entry_labels.setdefault(min(e.page, n_pages) - 1, e.label)
     # Outline order is reading order in a well-formed PDF; a stable sort repairs
     # the rare out-of-order bookmark without disturbing same-page entries.
     entries = sorted(entries, key=lambda e: e.page)
     labels = _page_labels(reader)
     extract = page_text or (lambda page: page.extract_text())
-    n_pages = len(reader.pages)
     cache: dict = {}
 
     def text_of(index):
@@ -445,6 +480,10 @@ def pdf_sections(
         return cache[index]
 
     def label_of(index):
+        if page_label is not None:
+            return page_label(index + 1)
+        if index in entry_labels:
+            return entry_labels[index]
         return labels[index] if index < len(labels) else str(index + 1)
 
     # Where each entry starts: (page index, character offset in that page's text).
