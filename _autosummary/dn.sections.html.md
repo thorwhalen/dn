@@ -90,9 +90,10 @@ when the PDF declares no page labels. `path` holds the titles from the
 outermost ancestor bookmark down to this one. `top` is the vertical
 coordinate the bookmark points at (PDF points from the page’s bottom), when
 its destination gives one: [`pdf_sections()`](#dn.sections.pdf_sections) cuts there when the title
-cannot be found in the text.
+cannot be found in the text. In an outline you build for
+[`pdf_sections()`](#dn.sections.pdf_sections), `label` sets the printed number it reports.
 
-### *class* dn.sections.Section(seq, level, title, path, text, , page_start=None, page_end=None, label_start=None, label_end=None, line_start=None, line_end=None, href=None)
+### *class* dn.sections.Section(seq, level, title, path, text, `*`, page_start=None, page_end=None, label_start=None, label_end=None, line_start=None, line_end=None, href=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -121,7 +122,7 @@ the table-of-contents target (`'ch02.xhtml#s3'`).
 
 A filename-safe form of the title.
 
-### dn.sections.ebook_sections(ebook, , max_level=3, to_markdown=None)
+### dn.sections.ebook_sections(ebook, `*`, max_level=3, to_markdown=None)
 
 Cut an EPUB at its own table of contents.
 
@@ -154,7 +155,7 @@ becomes a `'(front matter)'` section.
 ('0003-setup', ('Guide', 'Setup'), 'ch01.xhtml#setup')
 ```
 
-### dn.sections.markdown_sections(markdown, , max_level=3, first_seq=0, parents=())
+### dn.sections.markdown_sections(markdown, `*`, max_level=3, first_seq=0, parents=())
 
 Cut markdown at its headings of level `max_level` or shallower.
 
@@ -183,7 +184,7 @@ section, and headings inside fenced code are ignored. Text before the first head
 [(1, 'Title'), (2, 'Part')]
 ```
 
-### dn.sections.pdf_outline(pdf, , max_level=None)
+### dn.sections.pdf_outline(pdf, `*`, max_level=None)
 
 Read a PDF’s outline (its bookmarks) as a flat list of [`OutlineEntry`](#dn.sections.OutlineEntry).
 
@@ -203,7 +204,7 @@ warning that says how many were. A PDF without bookmarks gives an empty list.
 [OutlineEntry(level=1, title='Preface', page=13, label='xi', path=('Preface',)), ...]
 ```
 
-### dn.sections.pdf_sections(pdf, , max_level=3, outline=None, page_text=None, page_marker='\\n\\n<!-- page {label} -->\\n\\n', header_chars=80, header_span=2)
+### dn.sections.pdf_sections(pdf, `*`, max_level=3, outline=None, page_text=None, page_marker='\\n\\n<!-- page {label} -->\\n\\n', page_label=None, strict=False, header_chars=80, header_span=2)
 
 Cut a PDF’s text at its outline entries.
 
@@ -227,6 +228,15 @@ entry becomes a `'(front matter)'` section.
     reader can cite the page. A format string with `{label}` (the
     printed page number) and `{page}` (the 1-based physical page).
     `None` for no markers.
+  * **page_label** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`int`](https://docs.python.org/3/builtins/functions.html#int)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – `page -> str`, the printed number of a 1-based physical
+    page, for `label_start`, `label_end` and the markers (a scanned
+    book: `lambda page: str(page - 2)`). When omitted, the `label`
+    of a caller-built `outline` entry is used for its page only: the
+    other pages (markers, `label_end`) keep the PDF’s own page labels,
+    or their physical numbers, so pass `page_label` when the printed
+    numbers are offset from those.
+  * **strict** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Raise if an entry’s page is not in the PDF, or the entries’
+    pages go backwards, instead of clamping and sorting them (for a hand-made outline, that is likely a typo).
   * **header_chars** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Text above a section’s title on its page stays with that
     section when it is at most this long (a running header, a “CHAPTER
     2” label, an epigraph), unless a line of it ends a sentence and is
@@ -242,7 +252,8 @@ entry becomes a `'(front matter)'` section.
   outline has `seq` *k* (from 1); `seq` 0 is the front matter.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If there is no outline to cut at; the message says what to
-      pass instead.
+      pass instead. With `strict`, also if an entry’s page is outside the
+      PDF or before the previous entry’s.
 
 ```pycon
 >>> sections = pdf_sections('book.pdf')
@@ -250,7 +261,7 @@ entry becomes a `'(front matter)'` section.
 ('0040-the-repository-pattern', 61, '33')
 ```
 
-### dn.sections.slugify(title, , max_length=60)
+### dn.sections.slugify(title, `*`, max_length=60)
 
 Reduce `title` to lowercase ASCII letters, digits and hyphens.
 

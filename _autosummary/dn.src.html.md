@@ -198,7 +198,7 @@ Converts a Jupyter notebook to Markdown, applying a output text processors.
     tens or hundreds of MB, and the text a reader wants is in the cells.
     See also [`strip_notebook_outputs()`](#dn.src.strip_notebook_outputs).
 
-### dn.src.strip_notebook_outputs(src, dst=None, , attachments=False)
+### dn.src.strip_notebook_outputs(src, dst=None, `*`, attachments=False)
 
 Write a copy of the notebook `src` without outputs and execution counts.
 
@@ -210,7 +210,7 @@ extension; `src` itself is never changed. Returns the path written.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### dn.src.try_to_convert_to_markdown(data, key=None, , converters=None, verbose=False)
+### dn.src.try_to_convert_to_markdown(data, key=None, `*`, converters=None, verbose=False)
 
 Attempts to identify the content type of the given bytes and convert it to markdown
 using appropriate converters from dn.src.

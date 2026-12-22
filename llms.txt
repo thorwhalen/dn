@@ -2,11 +2,10 @@
 
 > Tools for markdown parsing and generation
 
-
 ## Pages
 
 - [dn](index.html.md): Markdown parsing and generation: convert notebooks, PDF, Word, Excel, PowerPoint, HTML, ebooks and s...
-- [API reference](api.html.md): | &#96;dn&#96;   | Tools for markdown parsing and generation.   |
+- [API reference](api.html.md): | dn | Tools for markdown parsing and generation. |
 - [dn](_autosummary/dn.html.md): Tools for markdown parsing and generation.
 - [dn.docling_pdf](_autosummary/dn.docling_pdf.html.md): An opt-in PDF converter backed by Docling: real tables and section headings.
 - [dn.ebook](_autosummary/dn.ebook.html.md): Convert ebook formats (EPUB, MOBI, AZW3, FB2, LIT, …) to markdown.
@@ -16,8 +15,8 @@
 - [dn.src](_autosummary/dn.src.html.md): Converting things to markdown
 - [dn.to](_autosummary/dn.to.html.md): Converting markdown to other formats
 - [dn.util](_autosummary/dn.util.html.md): General utilities for dn
-- [For AI agents](ai-agents.html.md): &#96;dn&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-06 00:12 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+- [For AI agents](ai-agents.html.md): dn ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 06:12 UTC from commit 25ea5e2 on branch main, for dn 0.0....
 
 ## Optional
 

@@ -196,7 +196,7 @@ Names of registered backends whose requirements are actually met.
 ('calibre_pandoc', 'pandoc', 'calibre_txt')
 ```
 
-### dn.ebook.calibre_pandoc_to_markdown(src, input_format=None, , to_format='gfm-raw_html', extract_media=None)
+### dn.ebook.calibre_pandoc_to_markdown(src, input_format=None, `*`, to_format='gfm-raw_html', extract_media=None)
 
 Convert an ebook to markdown via Calibre’s DOCX output, rendered by pandoc.
 
@@ -232,7 +232,7 @@ and flattens nested blockquotes onto one line.
 * **Returns:**
   Markdown text.
 
-### dn.ebook.check_ebook_requirements(, verbose=True)
+### dn.ebook.check_ebook_requirements(`*`, verbose=True)
 
 Report which ebook backends are usable, and how to install the missing ones.
 
@@ -286,7 +286,7 @@ True
 * **Return type:**
   [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)
 
-### dn.ebook.ebook_to_markdown(src, , input_format=None, backend=None, fallback=True)
+### dn.ebook.ebook_to_markdown(src, `*`, input_format=None, backend=None, fallback=True)
 
 Convert an ebook to markdown.
 
@@ -319,7 +319,7 @@ picks the best available backend unless you name one.
 '...'
 ```
 
-### dn.ebook.ebooklib_to_markdown(src, input_format=None, , item_separator='\\n\\n')
+### dn.ebook.ebooklib_to_markdown(src, input_format=None, `*`, item_separator='\\n\\n')
 
 Convert an EPUB to markdown in pure python, via `ebooklib` and `markdownify`.
 
@@ -359,7 +359,7 @@ Find the `pandoc` binary, or `None` if it isn’t installed.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### dn.ebook.pandoc_to_markdown(src, input_format=None, , to_format='gfm-raw_html', extract_media=None)
+### dn.ebook.pandoc_to_markdown(src, input_format=None, `*`, to_format='gfm-raw_html', extract_media=None)
 
 Convert an ebook to markdown with pandoc alone (no calibre).
 
@@ -374,7 +374,7 @@ Convert an ebook to markdown with pandoc alone (no calibre).
 * **Returns:**
   Markdown text.
 
-### dn.ebook.register_ebook_backend(name, convert, , is_available, formats=None, priority=50, requires=(), force=False)
+### dn.ebook.register_ebook_backend(name, convert, `*`, is_available, formats=None, priority=50, requires=(), force=False)
 
 Register an ebook-to-markdown backend.
 
@@ -410,7 +410,7 @@ Register an ebook-to-markdown backend.
 (True, False)
 ```
 
-### dn.ebook.register_ebook_converters(converters, , formats=None, force=False)
+### dn.ebook.register_ebook_converters(converters, `*`, formats=None, force=False)
 
 Add `format -> (bytes -> markdown)` entries for ebook formats.
 

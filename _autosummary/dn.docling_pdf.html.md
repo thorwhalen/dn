@@ -71,7 +71,7 @@ True
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### dn.docling_pdf.docling_pdf_to_markdown(pdf_bytes, , document_converter=None, name='document.pdf')
+### dn.docling_pdf.docling_pdf_to_markdown(pdf_bytes, `*`, document_converter=None, name='document.pdf')
 
 Convert PDF bytes to markdown with Docling, keeping tables and headings.
 

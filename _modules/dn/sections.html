@@ -354,7 +354,8 @@
 <span class="sd">    outermost ancestor bookmark down to this one. ``top`` is the vertical</span>
 <span class="sd">    coordinate the bookmark points at (PDF points from the page's bottom), when</span>
 <span class="sd">    its destination gives one: :func:`pdf_sections` cuts there when the title</span>
-<span class="sd">    cannot be found in the text.</span>
+<span class="sd">    cannot be found in the text. In an outline you build for</span>
+<span class="sd">    :func:`pdf_sections`, ``label`` sets the printed number it reports.</span>
 <span class="sd">    """</span>
 
     <span class="n">level</span><span class="p">:</span> <span class="nb">int</span>
@@ -636,6 +637,8 @@
     <span class="n">outline</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Iterable</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">page_text</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">page_marker</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">DFLT_PAGE_MARKER</span><span class="p">,</span>
+    <span class="n">page_label</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">],</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">header_chars</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_HEADER_CHARS</span><span class="p">,</span>
     <span class="n">header_span</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_HEADER_SPAN</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
@@ -661,6 +664,15 @@
 <span class="sd">            reader can cite the page. A format string with ``{label}`` (the</span>
 <span class="sd">            printed page number) and ``{page}`` (the 1-based physical page).</span>
 <span class="sd">            ``None`` for no markers.</span>
+<span class="sd">        page_label: ``page -&gt; str``, the printed number of a 1-based physical</span>
+<span class="sd">            page, for ``label_start``, ``label_end`` and the markers (a scanned</span>
+<span class="sd">            book: ``lambda page: str(page - 2)``). When omitted, the ``label``</span>
+<span class="sd">            of a caller-built ``outline`` entry is used for its page only: the</span>
+<span class="sd">            other pages (markers, ``label_end``) keep the PDF's own page labels,</span>
+<span class="sd">            or their physical numbers, so pass ``page_label`` when the printed</span>
+<span class="sd">            numbers are offset from those.</span>
+<span class="sd">        strict: Raise if an entry's page is not in the PDF, or the entries'</span>
+<span class="sd">            pages go backwards, instead of clamping and sorting them (for a hand-made outline, that is likely a typo).</span>
 <span class="sd">        header_chars: Text above a section's title on its page stays with that</span>
 <span class="sd">            section when it is at most this long (a running header, a "CHAPTER</span>
 <span class="sd">            2" label, an epigraph), unless a line of it ends a sentence and is</span>
@@ -676,7 +688,8 @@
 
 <span class="sd">    Raises:</span>
 <span class="sd">        ValueError: If there is no outline to cut at; the message says what to</span>
-<span class="sd">            pass instead.</span>
+<span class="sd">            pass instead. With ``strict``, also if an entry's page is outside the</span>
+<span class="sd">            PDF or before the previous entry's.</span>
 
 <span class="sd">    &gt;&gt;&gt; sections = pdf_sections('book.pdf')  # doctest: +SKIP</span>
 <span class="sd">    &gt;&gt;&gt; sections[40].key, sections[40].page_start, sections[40].label_start  # doctest: +SKIP</span>
@@ -688,6 +701,7 @@
             <span class="n">label</span><span class="o">=</span><span class="s2">"1"</span><span class="p">,</span> <span class="n">page</span><span class="o">=</span><span class="mi">1</span>
         <span class="p">)</span>  <span class="c1"># a bad placeholder fails here, not mid-run</span>
     <span class="k">if</span> <span class="n">outline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">outline</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">outline</span><span class="p">)</span>  <span class="c1"># checked and read for labels before filtering</span>
         <span class="n">entries</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">outline</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">level</span> <span class="o">&lt;=</span> <span class="n">max_level</span><span class="p">]</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">entries</span> <span class="o">=</span> <span class="n">pdf_outline</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">max_level</span><span class="o">=</span><span class="n">max_level</span><span class="p">)</span>
@@ -698,12 +712,33 @@
             <span class="s2">"headings you know, or cut dn.pdf_to_markdown's output with "</span>
             <span class="s2">"markdown_sections (one section per page)."</span>
         <span class="p">)</span>
+    <span class="n">n_pages</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">reader</span><span class="o">.</span><span class="n">pages</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">strict</span><span class="p">:</span>
+        <span class="n">given</span> <span class="o">=</span> <span class="n">entries</span> <span class="k">if</span> <span class="n">outline</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">outline</span>
+        <span class="n">previous</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">given</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">entry</span><span class="o">.</span><span class="n">page</span> <span class="o">&lt;=</span> <span class="n">n_pages</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Outline entry </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">title</span><span class="si">!r}</span><span class="s2"> is on page </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">page</span><span class="si">}</span><span class="s2">, but the "</span>
+                    <span class="sa">f</span><span class="s2">"PDF has pages 1 to </span><span class="si">{</span><span class="n">n_pages</span><span class="si">}</span><span class="s2">."</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="n">previous</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">page</span> <span class="o">&lt;</span> <span class="n">previous</span><span class="o">.</span><span class="n">page</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Outline pages go backwards: </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">title</span><span class="si">!r}</span><span class="s2"> (page </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">page</span><span class="si">}</span><span class="s2">) "</span>
+                    <span class="sa">f</span><span class="s2">"comes after </span><span class="si">{</span><span class="n">previous</span><span class="o">.</span><span class="n">title</span><span class="si">!r}</span><span class="s2"> (page </span><span class="si">{</span><span class="n">previous</span><span class="o">.</span><span class="n">page</span><span class="si">}</span><span class="s2">)."</span>
+                <span class="p">)</span>
+            <span class="n">previous</span> <span class="o">=</span> <span class="n">entry</span>
+    <span class="c1"># A caller's labels, by page index; the first entry on a page wins. The PDF's</span>
+    <span class="c1"># own outline carries the PDF's labels, which label_of already gives.</span>
+    <span class="n">entry_labels</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">outline</span> <span class="ow">or</span> <span class="p">():</span>
+        <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">label</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">entry_labels</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">page</span><span class="p">,</span> <span class="n">n_pages</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">e</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
     <span class="c1"># Outline order is reading order in a well-formed PDF; a stable sort repairs</span>
     <span class="c1"># the rare out-of-order bookmark without disturbing same-page entries.</span>
     <span class="n">entries</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">e</span><span class="p">:</span> <span class="n">e</span><span class="o">.</span><span class="n">page</span><span class="p">)</span>
     <span class="n">labels</span> <span class="o">=</span> <span class="n">_page_labels</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
     <span class="n">extract</span> <span class="o">=</span> <span class="n">page_text</span> <span class="ow">or</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">page</span><span class="p">:</span> <span class="n">page</span><span class="o">.</span><span class="n">extract_text</span><span class="p">())</span>
-    <span class="n">n_pages</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">reader</span><span class="o">.</span><span class="n">pages</span><span class="p">)</span>
     <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">text_of</span><span class="p">(</span><span class="n">index</span><span class="p">):</span>
@@ -712,6 +747,10 @@
         <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">label_of</span><span class="p">(</span><span class="n">index</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">page_label</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">page_label</span><span class="p">(</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">entry_labels</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">entry_labels</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">labels</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="k">if</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
 
     <span class="c1"># Where each entry starts: (page index, character offset in that page's text).</span>
@@ -1129,7 +1168,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f5b15773"></script>
+</div><script src="../../_static/documentation_options.js?v=5cf12315"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

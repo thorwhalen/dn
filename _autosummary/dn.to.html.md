@@ -33,7 +33,7 @@ Only `http`, `https` and `mailto` targets become links: a Markdown link to
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### dn.to.markdown_to_notebook(markdown, , egress=None)
+### dn.to.markdown_to_notebook(markdown, `*`, egress=None)
 
 Convert markdown content to Jupyter notebook format.
 

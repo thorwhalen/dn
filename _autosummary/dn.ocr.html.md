@@ -69,7 +69,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised when OCR could not be performed.
 
-### dn.ocr.check_ocr_requirements(, verbose=True)
+### dn.ocr.check_ocr_requirements(`*`, verbose=True)
 
 Report what OCR needs, what’s present, and how to install the rest.
 
@@ -112,7 +112,7 @@ True
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### dn.ocr.ocr_pdf_pages(pdf_bytes, , pages=None, dpi=300, lang='eng', max_workers=None)
+### dn.ocr.ocr_pdf_pages(pdf_bytes, `*`, pages=None, dpi=300, lang='eng', max_workers=None)
 
 OCR selected pages of a PDF.
 
@@ -136,7 +136,7 @@ rendered images from piling up in memory on a long book.
       `max_workers` or `dpi` is not positive, or if a page number is
       out of range.
 
-### dn.ocr.ocr_pdf_to_markdown(pdf_bytes, , dpi=300, lang='eng', md_inner_file_header='###', max_workers=None)
+### dn.ocr.ocr_pdf_to_markdown(pdf_bytes, `*`, dpi=300, lang='eng', md_inner_file_header='###', max_workers=None)
 
 OCR an entire PDF and return it as markdown, one section per page.
 
