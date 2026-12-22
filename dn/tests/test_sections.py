@@ -655,3 +655,11 @@ def test_an_entry_clamped_onto_a_page_does_not_take_its_label():
     outline = [OutlineEntry(1, "Ghost", 99, "97"), OutlineEntry(1, "B", 2, "3")]
     sections = pdf_sections(pdf, outline=outline)
     assert [s.label_start for s in sections if s.title == "B"] == ["3"]
+
+
+@pytest.mark.parametrize("ghost_page", [0, 99])
+def test_an_entry_outside_the_pdf_labels_no_page(ghost_page):
+    pdf = _make_pdf([["A"]], [])
+    outline = [OutlineEntry(1, "Ghost", ghost_page, "97"), OutlineEntry(1, "A", 1)]
+    sections = pdf_sections(pdf, outline=outline)
+    assert all(s.label_start != "97" for s in sections)

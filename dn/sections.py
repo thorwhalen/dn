@@ -463,17 +463,17 @@ def pdf_sections(
                     f"comes after {previous.title!r} (page {previous.page})."
                 )
             previous = entry
-    # A caller's labels, by page index; the first entry on a page wins. The PDF's
-    # own outline carries the PDF's labels, which label_of already gives.
     def index_of(page):
         """The 0-based index of an entry's page, clamped into the PDF."""
         return max(1, min(page, n_pages)) - 1
 
+    # A caller's labels, by page index; the first entry on a page wins, and an
+    # entry whose page is not in the PDF labels none. The PDF's own outline carries
+    # the PDF's labels, which label_of already gives.
     entry_labels: dict = {}
-    # an entry really on a page labels it before one clamped onto it
-    for e in sorted(outline or (), key=lambda e: not 1 <= e.page <= n_pages):
-        if e.label is not None:
-            entry_labels.setdefault(index_of(e.page), e.label)
+    for e in outline or ():
+        if e.label is not None and 1 <= e.page <= n_pages:
+            entry_labels.setdefault(e.page - 1, e.label)
     # Outline order is reading order in a well-formed PDF; a stable sort repairs
     # the rare out-of-order bookmark without disturbing same-page entries.
     entries = sorted(entries, key=lambda e: e.page)
