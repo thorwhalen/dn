@@ -20,7 +20,7 @@ starts. Together the sections hold the whole text (give or take whitespace, and
 a markdown preamble made only of HTML comments, which is dropped).
 
 **Keys are stable** for the same input and the same `max_level`: in a PDF,
-outline entry number *k* always gets `seq` *k* (`seq` 0 is reserved for the
+outline entry number *k*, counted in page order, gets `seq` *k* (`seq` 0 is reserved for the
 text before the first entry, whether or not there is any), so a change of text
 extractor moves boundaries but never renumbers.
 
@@ -248,8 +248,10 @@ entry becomes a `'(front matter)'` section.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 * **Returns:**
-  A list of [`Section`](#dn.sections.Section), in reading order. Entry number *k* of the
-  outline has `seq` *k* (from 1); `seq` 0 is the front matter.
+  A list of [`Section`](#dn.sections.Section), in reading order. Entry number *k* (from 1),
+  counted in page order among the entries within `max_level`, has `seq`
+  *k* (`strict=True` refuses an outline where that is not the order
+  given); `seq` 0 is the front matter.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If there is no outline to cut at; the message says what to
       pass instead. With `strict`, also if an entry’s page is outside the

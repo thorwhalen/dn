@@ -462,7 +462,7 @@ ebooklib         pip install dn[ebook]  EPUB only; no external binary
 <span class="n">markdown_sections</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="s2">"report.md"</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>  <span class="c1"># line_start / line_end instead of pages</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">max_level</span></code> (default 3) sets how deep the cut goes; deeper headings stay inside their parent. Keys are stable for the same input and <code class="docutils literal notranslate"><span class="pre">max_level</span></code>: outline entry number <em>k</em> is always <code class="docutils literal notranslate"><span class="pre">seq</span></code> <em>k</em>, and <code class="docutils literal notranslate"><span class="pre">seq</span></code> 0 is reserved for the text before the first entry. For an ebook, compose: <code class="docutils literal notranslate"><span class="pre">markdown_sections(ebook_to_markdown('book.epub'))</span></code>. A PDF with no bookmarks raises and says what to pass: <code class="docutils literal notranslate"><span class="pre">outline=[OutlineEntry(level,</span> <span class="pre">title,</span> <span class="pre">page),</span> <span class="pre">...]</span></code> for the headings you know. For a scanned book whose printed numbers differ from the PDF’s page numbers, pass <code class="docutils literal notranslate"><span class="pre">page_label=lambda</span> <span class="pre">page:</span> <span class="pre">str(page</span> <span class="pre">-</span> <span class="pre">2)</span></code> to label every page (an entry’s own <code class="docutils literal notranslate"><span class="pre">label</span></code> covers only the page it starts on); <code class="docutils literal notranslate"><span class="pre">strict=True</span></code> refuses an outline whose pages go backwards. <code class="docutils literal notranslate"><span class="pre">page_text=</span></code> swaps the text extractor (an OCR result, another library).</p>
+<p><code class="docutils literal notranslate"><span class="pre">max_level</span></code> (default 3) sets how deep the cut goes; deeper headings stay inside their parent. Keys are stable for the same input and <code class="docutils literal notranslate"><span class="pre">max_level</span></code>: outline entry number <em>k</em>, counted in page order, is <code class="docutils literal notranslate"><span class="pre">seq</span></code> <em>k</em>, and <code class="docutils literal notranslate"><span class="pre">seq</span></code> 0 is reserved for the text before the first entry. For an ebook, compose: <code class="docutils literal notranslate"><span class="pre">markdown_sections(ebook_to_markdown('book.epub'))</span></code>. A PDF with no bookmarks raises and says what to pass: <code class="docutils literal notranslate"><span class="pre">outline=[OutlineEntry(level,</span> <span class="pre">title,</span> <span class="pre">page),</span> <span class="pre">...]</span></code> for the headings you know. For a scanned book whose printed numbers differ from the PDF’s page numbers, pass <code class="docutils literal notranslate"><span class="pre">page_label=lambda</span> <span class="pre">page:</span> <span class="pre">str(page</span> <span class="pre">-</span> <span class="pre">2)</span></code> to label every page (an entry’s own <code class="docutils literal notranslate"><span class="pre">label</span></code> covers only the page it starts on); <code class="docutils literal notranslate"><span class="pre">strict=True</span></code> refuses an outline whose pages go backwards. <code class="docutils literal notranslate"><span class="pre">page_text=</span></code> swaps the text extractor (an OCR result, another library).</p>
 </section>
 <section id="scanned-pdfs-ocr">
 <h2>Scanned PDFs (OCR)<a class="headerlink" href="#scanned-pdfs-ocr" title="Link to this heading">¶</a></h2>
@@ -566,7 +566,7 @@ Supported files (given what packages are installed here): ['test.docx', 'test.pp
 </div>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 06:12 UTC from <a href="https://github.com/thorwhalen/dn/commit/25ea5e257177563c4198c5527d0a56e0c791ec24">25ea5e2</a> (main) · dn 0.0.23 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 21:45 UTC from <a href="https://github.com/thorwhalen/dn/commit/294ae4112b670635ec9be4d2323c9ebc618c5b8a">294ae41</a> (main) · dn 0.0.24 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -602,7 +602,7 @@ Supported files (given what packages are installed here): ['test.docx', 'test.pp
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=5cf12315"></script>
+</div><script src="_static/documentation_options.js?v=b4d262a5"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

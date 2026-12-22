@@ -268,7 +268,7 @@
 <span class="sd">a markdown preamble made only of HTML comments, which is dropped).</span>
 
 <span class="sd">**Keys are stable** for the same input and the same ``max_level``: in a PDF,</span>
-<span class="sd">outline entry number *k* always gets ``seq`` *k* (``seq`` 0 is reserved for the</span>
+<span class="sd">outline entry number *k*, counted in page order, gets ``seq`` *k* (``seq`` 0 is reserved for the</span>
 <span class="sd">text before the first entry, whether or not there is any), so a change of text</span>
 <span class="sd">extractor moves boundaries but never renumbers.</span>
 
@@ -683,8 +683,10 @@
 <span class="sd">            header.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        A list of :class:`Section`, in reading order. Entry number *k* of the</span>
-<span class="sd">        outline has ``seq`` *k* (from 1); ``seq`` 0 is the front matter.</span>
+<span class="sd">        A list of :class:`Section`, in reading order. Entry number *k* (from 1),</span>
+<span class="sd">        counted in page order among the entries within ``max_level``, has ``seq``</span>
+<span class="sd">        *k* (``strict=True`` refuses an outline where that is not the order</span>
+<span class="sd">        given); ``seq`` 0 is the front matter.</span>
 
 <span class="sd">    Raises:</span>
 <span class="sd">        ValueError: If there is no outline to cut at; the message says what to</span>
@@ -728,12 +730,17 @@
                     <span class="sa">f</span><span class="s2">"comes after </span><span class="si">{</span><span class="n">previous</span><span class="o">.</span><span class="n">title</span><span class="si">!r}</span><span class="s2"> (page </span><span class="si">{</span><span class="n">previous</span><span class="o">.</span><span class="n">page</span><span class="si">}</span><span class="s2">)."</span>
                 <span class="p">)</span>
             <span class="n">previous</span> <span class="o">=</span> <span class="n">entry</span>
-    <span class="c1"># A caller's labels, by page index; the first entry on a page wins. The PDF's</span>
-    <span class="c1"># own outline carries the PDF's labels, which label_of already gives.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">index_of</span><span class="p">(</span><span class="n">page</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The 0-based index of an entry's page, clamped into the PDF."""</span>
+        <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">n_pages</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span>
+
+    <span class="c1"># A caller's labels, by page index; the first entry on a page wins, and an</span>
+    <span class="c1"># entry whose page is not in the PDF labels none. The PDF's own outline carries</span>
+    <span class="c1"># the PDF's labels, which label_of already gives.</span>
     <span class="n">entry_labels</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">outline</span> <span class="ow">or</span> <span class="p">():</span>
-        <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">label</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">entry_labels</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">page</span><span class="p">,</span> <span class="n">n_pages</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">e</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">label</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">e</span><span class="o">.</span><span class="n">page</span> <span class="o">&lt;=</span> <span class="n">n_pages</span><span class="p">:</span>
+            <span class="n">entry_labels</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">page</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">e</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
     <span class="c1"># Outline order is reading order in a well-formed PDF; a stable sort repairs</span>
     <span class="c1"># the rare out-of-order bookmark without disturbing same-page entries.</span>
     <span class="n">entries</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">e</span><span class="p">:</span> <span class="n">e</span><span class="o">.</span><span class="n">page</span><span class="p">)</span>
@@ -770,7 +777,7 @@
         <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">key</span> <span class="ow">in</span> <span class="n">heads</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">near</span> <span class="k">if</span> <span class="n">i</span> <span class="o">!=</span> <span class="n">index</span><span class="p">)</span>
 
     <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
-        <span class="n">index</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">page</span><span class="p">,</span> <span class="n">n_pages</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="n">index_of</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">page</span><span class="p">)</span>
         <span class="n">same_page</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">starts</span><span class="p">)</span> <span class="ow">and</span> <span class="n">starts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">index</span>
         <span class="n">floor</span> <span class="o">=</span> <span class="n">search_from</span> <span class="k">if</span> <span class="n">same_page</span> <span class="k">else</span> <span class="mi">0</span>
         <span class="n">found</span> <span class="o">=</span> <span class="n">_find_title</span><span class="p">(</span><span class="n">text_of</span><span class="p">(</span><span class="n">index</span><span class="p">),</span> <span class="n">entry</span><span class="o">.</span><span class="n">title</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="n">floor</span><span class="p">)</span>
@@ -1168,7 +1175,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5cf12315"></script>
+</div><script src="../../_static/documentation_options.js?v=b4d262a5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

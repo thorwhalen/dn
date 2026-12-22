@@ -1,4 +1,4 @@
-> built 2026-12-22 06:12 UTC from 25ea5e2 (main) · dn 0.0.23. Details: build_info.json
+> built 2026-12-22 21:45 UTC from 294ae41 (main) · dn 0.0.24. Details: build_info.json
 
 # index.html.md
 
@@ -236,7 +236,7 @@ pdf_outline("book.pdf", max_level=1)  # the chapters: (level, title, page, label
 markdown_sections(open("report.md").read())  # line_start / line_end instead of pages
 ```
 
-`max_level` (default 3) sets how deep the cut goes; deeper headings stay inside their parent. Keys are stable for the same input and `max_level`: outline entry number *k* is always `seq` *k*, and `seq` 0 is reserved for the text before the first entry. For an ebook, compose: `markdown_sections(ebook_to_markdown('book.epub'))`. A PDF with no bookmarks raises and says what to pass: `outline=[OutlineEntry(level, title, page), ...]` for the headings you know. For a scanned book whose printed numbers differ from the PDF’s page numbers, pass `page_label=lambda page: str(page - 2)` to label every page (an entry’s own `label` covers only the page it starts on); `strict=True` refuses an outline whose pages go backwards. `page_text=` swaps the text extractor (an OCR result, another library).
+`max_level` (default 3) sets how deep the cut goes; deeper headings stay inside their parent. Keys are stable for the same input and `max_level`: outline entry number *k*, counted in page order, is `seq` *k*, and `seq` 0 is reserved for the text before the first entry. For an ebook, compose: `markdown_sections(ebook_to_markdown('book.epub'))`. A PDF with no bookmarks raises and says what to pass: `outline=[OutlineEntry(level, title, page), ...]` for the headings you know. For a scanned book whose printed numbers differ from the PDF’s page numbers, pass `page_label=lambda page: str(page - 2)` to label every page (an entry’s own `label` covers only the page it starts on); `strict=True` refuses an outline whose pages go backwards. `page_text=` swaps the text extractor (an OCR result, another library).
 
 ## Scanned PDFs (OCR)
 
@@ -1311,7 +1311,7 @@ starts. Together the sections hold the whole text (give or take whitespace, and
 a markdown preamble made only of HTML comments, which is dropped).
 
 **Keys are stable** for the same input and the same `max_level`: in a PDF,
-outline entry number *k* always gets `seq` *k* (`seq` 0 is reserved for the
+outline entry number *k*, counted in page order, gets `seq` *k* (`seq` 0 is reserved for the
 text before the first entry, whether or not there is any), so a change of text
 extractor moves boundaries but never renumbers.
 
@@ -1539,8 +1539,10 @@ entry becomes a `'(front matter)'` section.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 * **Returns:**
-  A list of [`Section`](_autosummary/dn.sections.html.md#dn.sections.Section), in reading order. Entry number *k* of the
-  outline has `seq` *k* (from 1); `seq` 0 is the front matter.
+  A list of [`Section`](_autosummary/dn.sections.html.md#dn.sections.Section), in reading order. Entry number *k* (from 1),
+  counted in page order among the entries within `max_level`, has `seq`
+  *k* (`strict=True` refuses an outline where that is not the order
+  given); `seq` 0 is the front matter.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If there is no outline to cut at; the message says what to
       pass instead. With `strict`, also if an entry’s page is outside the
@@ -2029,18 +2031,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 06:12 UTC** from commit 25ea5e2 on branch main, for **dn 0.0.23** (from pyproject.toml).
+This documentation was built on **2026-12-22 21:45 UTC** from commit 294ae41 on branch main, for **dn 0.0.24** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.23) is behind the latest release on PyPI (0.0.24): `pip install dn` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 25ea5e257177563c4198c5527d0a56e0c791ec24 |
+| Commit              | 294ae4112b670635ec9be4d2323c9ebc618c5b8a |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2051,9 +2051,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/dn                                                                 |
-| Run          | 50987654415                                                                   |
+| Run          | 51177525888                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 25ea5e257177563c4198c5527d0a56e0c791ec24 (in the history of the built commit) |
+| Event commit | 294ae4112b670635ec9be4d2323c9ebc618c5b8a (in the history of the built commit) |
 
 ## Tools
 
@@ -2078,13 +2078,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.24, newer than the documented version (0.0.23).
+Latest release: 0.0.24, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/dn && cd dn
-git checkout 25ea5e257177563c4198c5527d0a56e0c791ec24
+git checkout 294ae4112b670635ec9be4d2323c9ebc618c5b8a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

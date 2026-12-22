@@ -276,7 +276,7 @@ reading order, and a section’s own text stops where its first sub-section
 starts. Together the sections hold the whole text (give or take whitespace, and
 a markdown preamble made only of HTML comments, which is dropped).</p>
 <p><strong>Keys are stable</strong> for the same input and the same <code class="docutils literal notranslate"><span class="pre">max_level</span></code>: in a PDF,
-outline entry number <em>k</em> always gets <code class="docutils literal notranslate"><span class="pre">seq</span></code> <em>k</em> (<code class="docutils literal notranslate"><span class="pre">seq</span></code> 0 is reserved for the
+outline entry number <em>k</em>, counted in page order, gets <code class="docutils literal notranslate"><span class="pre">seq</span></code> <em>k</em> (<code class="docutils literal notranslate"><span class="pre">seq</span></code> 0 is reserved for the
 text before the first entry, whether or not there is any), so a change of text
 extractor moves boundaries but never renumbers.</p>
 <p>For an ebook without a usable table of contents, compose with the converter:
@@ -570,8 +570,10 @@ header.</p></li>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>A list of <a class="reference internal" href="#dn.sections.Section" title="dn.sections.Section"><code class="xref py py-class docutils literal notranslate"><span class="pre">Section</span></code></a>, in reading order. Entry number <em>k</em> of the
-outline has <code class="docutils literal notranslate"><span class="pre">seq</span></code> <em>k</em> (from 1); <code class="docutils literal notranslate"><span class="pre">seq</span></code> 0 is the front matter.</p>
+<dd class="field-odd"><p>A list of <a class="reference internal" href="#dn.sections.Section" title="dn.sections.Section"><code class="xref py py-class docutils literal notranslate"><span class="pre">Section</span></code></a>, in reading order. Entry number <em>k</em> (from 1),
+counted in page order among the entries within <code class="docutils literal notranslate"><span class="pre">max_level</span></code>, has <code class="docutils literal notranslate"><span class="pre">seq</span></code>
+<em>k</em> (<code class="docutils literal notranslate"><span class="pre">strict=True</span></code> refuses an outline where that is not the order
+given); <code class="docutils literal notranslate"><span class="pre">seq</span></code> 0 is the front matter.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If there is no outline to cut at; the message says what to
@@ -683,7 +685,7 @@ outline has <code class="docutils literal notranslate"><span class="pre">seq</sp
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=5cf12315"></script>
+</div><script src="../_static/documentation_options.js?v=b4d262a5"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
