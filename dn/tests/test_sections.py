@@ -641,3 +641,17 @@ def test_outline_markdown_does_not_repeat_a_title_under_a_running_header():
     pdf = _make_pdf(pages, [("Alpha", 0, None), ("Beta", 1, None)])
     md = dflt_converters["pdf"](pdf, headings="outline", ocr=False)
     assert "# Beta\n\nb" in md and md.count("Beta") == 1
+
+
+@pytest.mark.parametrize("page", [0, -1, -9])
+def test_a_page_below_the_first_is_clamped_like_one_past_the_last(page):
+    pdf = _make_pdf([["A"], ["B"]], [])
+    (section,) = pdf_sections(pdf, outline=[OutlineEntry(1, "A", page)])
+    assert section.page_start == 1
+
+
+def test_an_entry_clamped_onto_a_page_does_not_take_its_label():
+    pdf = _make_pdf([["A"], ["B"]], [])
+    outline = [OutlineEntry(1, "Ghost", 99, "97"), OutlineEntry(1, "B", 2, "3")]
+    sections = pdf_sections(pdf, outline=outline)
+    assert [s.label_start for s in sections if s.title == "B"] == ["3"]
