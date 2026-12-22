@@ -289,9 +289,9 @@ def test_outline_labels_and_page_label_give_printed_numbers():
     outline = [OutlineEntry(1, "One", 2, "1"), OutlineEntry(1, "Two", 4, "3")]
 
     _, one, two = pdf_sections(pdf, outline=outline)
-    # The entry's own label is used on its page; other pages keep their number.
-    assert (one.label_start, one.label_end, two.label_start) == ("1", "3", "3")
-    assert "<!-- page 3 -->" in one.text
+    # The entries' labels number the other pages of a PDF without labels.
+    assert (one.label_start, one.label_end, two.label_start) == ("1", "2", "3")
+    assert "<!-- page 2 -->" in one.text
 
     front, one, two = pdf_sections(
         pdf, outline=outline, page_label=lambda page: f"p{page - 1}"
@@ -315,6 +315,34 @@ def test_strict_refuses_an_outline_that_goes_backwards():
     ]
     assert [s.title for s in pdf_sections(pdf, outline=outline)] == ["A", "C", "B"]
     with pytest.raises(ValueError, match="'C' \\(page 2\\)"):
+        pdf_sections(pdf, outline=outline, strict=True)
+
+
+def test_the_pdfs_page_labels_are_kept_where_no_entry_sets_one():
+    from pypdf import PdfReader, PdfWriter
+
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(_make_pdf([["A"]] * 3, []))))
+    writer.set_page_label(0, 2, style="/r")
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    outline = [OutlineEntry(1, "A", 2, "7"), OutlineEntry(2, "A", 2, "9")]
+    _, section, _ = pdf_sections(buffer.getvalue(), outline=outline)
+    assert (section.label_start, section.label_end) == ("7", "7")
+    front = pdf_sections(buffer.getvalue(), outline=outline, max_level=1)[0]
+    assert front.label_start == "i"
+
+
+@pytest.mark.parametrize(
+    "outline",
+    [
+        [OutlineEntry(1, "A", 0)],
+        [OutlineEntry(1, "A", 9)],
+        [OutlineEntry(1, "A", 2), OutlineEntry(4, "deep", 1)],
+    ],
+)
+def test_strict_refuses_pages_outside_the_pdf_and_deep_typos(outline):
+    pdf = _make_pdf([["A"], ["B"]], [])
+    with pytest.raises(ValueError, match="page"):
         pdf_sections(pdf, outline=outline, strict=True)
 
 
