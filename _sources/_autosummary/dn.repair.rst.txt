@@ -8,6 +8,7 @@ dn.repair
 
    .. autosummary::
    
+      fenced_code_chunks
       fix_empty_links
       fix_multiline_links
       remove_hyperlink_crap

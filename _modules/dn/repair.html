@@ -266,7 +266,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Optional</span>
 
 <span class="n">_IMAGE</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"!\[[^\]]*\]\([^)]*\)"</span>
 <span class="n">_IMAGE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">_IMAGE</span><span class="p">)</span>
@@ -279,10 +279,62 @@
 <span class="p">)</span>
 <span class="n">_LINE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^\n]*\n|[^\n]+"</span><span class="p">)</span>
 <span class="n">_EMPTY_LINK_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;!(?&lt;!</span><span class="se">\\</span><span class="s2">)!)\[\s*\]\([^)]+\)"</span><span class="p">)</span>
-<span class="c1"># An opening fence, maybe on the first line of a list's item</span>
+<span class="c1"># An opening fence, maybe on the first line of a list's item, itself maybe a task's</span>
 <span class="n">_FENCE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-    <span class="sa">r</span><span class="s2">"( {0,3}(?:(?:[-*+]|\d{1,9}[.)]) {1,4})*)(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$"</span>
+    <span class="sa">r</span><span class="s2">"( {0,3})(?:((?:(?:[-*+]|\d{1,9}[.)])(?: {1,4}|\t))+)((?:\[[ xX]\] {1,4})?))?"</span>
+    <span class="sa">r</span><span class="s2">"(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$"</span>
 <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_width</span><span class="p">(</span><span class="n">indent</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The columns ``indent`` takes, a tab going to the next multiple of four."""</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">indent</span><span class="o">.</span><span class="n">expandtabs</span><span class="p">(</span><span class="mi">4</span><span class="p">))</span>
+
+
+<div class="viewcode-block" id="fenced_code_chunks">
+<a class="viewcode-back" href="../../_autosummary/dn.repair.html#dn.repair.fenced_code_chunks">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fenced_code_chunks</span><span class="p">(</span><span class="n">md</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">],</span> <span class="nb">str</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Split ``md`` into ``(is_code, text)`` chunks: the fenced code blocks, and the rest.</span>
+
+<span class="sd">    ``is_code`` is ``None`` for a last chunk whose fence is never closed: the caller says</span>
+<span class="sd">    whether that is code. A block that starts a list's item ends with the item, so that</span>
+<span class="sd">    code which is not indented as the item is comes out as text (CommonMark says so too).</span>
+
+<span class="sd">    &gt;&gt;&gt; list(fenced_code_chunks("a\\n```\\nb\\n```\\nc"))</span>
+<span class="sd">    [(False, 'a\\n'), (True, '```\\nb\\n```\\n'), (False, 'c')]</span>
+<span class="sd">    &gt;&gt;&gt; list(fenced_code_chunks("- ```\\n  b\\nc\\n```\\nd"))</span>
+<span class="sd">    [(True, '- ```\\n  b\\n'), (False, 'c\\n'), (None, '```\\nd')]</span>
+<span class="sd">    """</span>
+    <span class="n">chunk</span><span class="p">,</span> <span class="n">fence</span> <span class="o">=</span> <span class="p">[],</span> <span class="s2">""</span>
+    <span class="n">margin</span> <span class="o">=</span> <span class="n">most</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># of an item's lines, and of its closing fence</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">_LINE_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">md</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">fence</span><span class="p">:</span>
+            <span class="n">mark</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="n">indent</span> <span class="o">=</span> <span class="n">_width</span><span class="p">(</span><span class="n">line</span><span class="p">[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">" </span><span class="se">\t</span><span class="s2">"</span><span class="p">))])</span>
+            <span class="c1"># A closing fence behind a tab closes, whatever the column: an open block</span>
+            <span class="c1"># would leave the code after it to the fixers.</span>
+            <span class="n">spaces</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">" "</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">mark</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">fence</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">mark</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="n">fence</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="ow">and</span> <span class="n">spaces</span> <span class="o">&lt;=</span> <span class="n">most</span><span class="p">:</span>
+                <span class="k">yield</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="o">*</span><span class="n">chunk</span><span class="p">,</span> <span class="n">line</span><span class="p">])</span>
+                <span class="n">chunk</span><span class="p">,</span> <span class="n">fence</span> <span class="o">=</span> <span class="p">[],</span> <span class="s2">""</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">mark</span> <span class="ow">or</span> <span class="n">indent</span> <span class="o">&gt;=</span> <span class="n">margin</span><span class="p">:</span>
+                <span class="n">chunk</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">yield</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>  <span class="c1"># the item ends, and its block with it</span>
+            <span class="n">chunk</span><span class="p">,</span> <span class="n">fence</span> <span class="o">=</span> <span class="p">[],</span> <span class="s2">""</span>
+        <span class="k">if</span> <span class="n">opens</span> <span class="o">:=</span> <span class="n">_FENCE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="n">chunk</span><span class="p">:</span>
+                <span class="k">yield</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+            <span class="n">indent</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="n">checkbox</span><span class="p">,</span> <span class="o">*</span><span class="n">fences</span> <span class="o">=</span> <span class="n">opens</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
+            <span class="n">chunk</span><span class="p">,</span> <span class="n">fence</span> <span class="o">=</span> <span class="p">[],</span> <span class="nb">next</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">fences</span><span class="p">))</span>
+            <span class="c1"># in a list, the closing fence is indented as the item is</span>
+            <span class="n">margin</span> <span class="o">=</span> <span class="n">_width</span><span class="p">(</span><span class="n">indent</span> <span class="o">+</span> <span class="n">item</span><span class="p">)</span> <span class="k">if</span> <span class="n">item</span> <span class="k">else</span> <span class="mi">0</span>
+            <span class="n">most</span> <span class="o">=</span> <span class="mi">3</span> <span class="o">+</span> <span class="p">(</span><span class="n">_width</span><span class="p">(</span><span class="n">indent</span> <span class="o">+</span> <span class="n">item</span> <span class="o">+</span> <span class="n">checkbox</span><span class="p">)</span> <span class="k">if</span> <span class="n">item</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">chunk</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">chunk</span><span class="p">:</span>
+        <span class="k">yield</span> <span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">fence</span> <span class="k">else</span> <span class="kc">False</span><span class="p">),</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span></div>
+
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_outside_fenced_code</span><span class="p">(</span><span class="n">fix</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">],</span> <span class="n">md</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -294,26 +346,14 @@
 <span class="sd">    &gt;&gt;&gt; _outside_fenced_code(str.upper, "a\\n```\\nb\\n```\\nc")</span>
 <span class="sd">    'A\\n```\\nb\\n```\\nC'</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="s2">"```"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">md</span> <span class="ow">and</span> <span class="s2">"~~~"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">md</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">fix</span><span class="p">(</span><span class="n">md</span><span class="p">)</span>
-    <span class="n">chunks</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">code</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
-    <span class="n">fence</span><span class="p">,</span> <span class="n">margin</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="mi">0</span>
-    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">_LINE_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">md</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">fence</span><span class="p">:</span>
-            <span class="n">code</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
-            <span class="n">mark</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="n">is_indented</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">" "</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">margin</span> <span class="o">+</span> <span class="mi">3</span>
-            <span class="k">if</span> <span class="n">mark</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">fence</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">mark</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="n">fence</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_indented</span><span class="p">:</span>
-                <span class="n">chunks</span> <span class="o">+=</span> <span class="p">[</span><span class="n">fix</span><span class="p">(</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">text</span><span class="p">)),</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">code</span><span class="p">)]</span>
-                <span class="n">text</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">fence</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="s2">""</span>
-        <span class="k">elif</span> <span class="n">opens</span> <span class="o">:=</span> <span class="n">_FENCE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">)):</span>
-            <span class="n">before</span><span class="p">,</span> <span class="o">*</span><span class="n">fences</span> <span class="o">=</span> <span class="n">opens</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
-            <span class="n">code</span><span class="p">,</span> <span class="n">fence</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="p">],</span> <span class="nb">next</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">fences</span><span class="p">))</span>
-            <span class="c1"># in a list, the closing fence is indented as the item is</span>
-            <span class="n">margin</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">before</span><span class="p">)</span> <span class="k">if</span> <span class="n">before</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">else</span> <span class="mi">0</span>
+    <span class="n">chunks</span><span class="p">,</span> <span class="n">text</span> <span class="o">=</span> <span class="p">[],</span> <span class="s2">""</span>
+    <span class="k">for</span> <span class="n">is_code</span><span class="p">,</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">fenced_code_chunks</span><span class="p">(</span><span class="n">md</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">is_code</span><span class="p">:</span>
+            <span class="n">chunks</span> <span class="o">+=</span> <span class="p">[</span><span class="n">fix</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="n">chunk</span><span class="p">]</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="s2">""</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">text</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
-    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="o">*</span><span class="n">chunks</span><span class="p">,</span> <span class="n">fix</span><span class="p">(</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">text</span> <span class="o">+</span> <span class="n">code</span><span class="p">))])</span>
+            <span class="n">text</span> <span class="o">+=</span> <span class="n">chunk</span>
+    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="o">*</span><span class="n">chunks</span><span class="p">,</span> <span class="n">fix</span><span class="p">(</span><span class="n">text</span><span class="p">)])</span>
 
 
 <div class="viewcode-block" id="repair_markdown">
@@ -635,7 +675,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=36140909"></script>
+</div><script src="../../_static/documentation_options.js?v=9f547d6f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -18,13 +18,32 @@ Individual fixers can be used standalone or composed.
 
 ### Functions
 
-| [`fix_empty_links`](#dn.repair.fix_empty_links)(md)                              | Remove empty links like `[](url)`.                                          |
-|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| [`fix_multiline_links`](#dn.repair.fix_multiline_links)(md)                          | Fix markdown links whose text spans multiple lines.                         |
-| [`remove_hyperlink_crap`](#dn.repair.remove_hyperlink_crap)(string)                    | Remove unwanted hyperlink artifacts from text.                              |
-| [`remove_improperly_double_newlines`](#dn.repair.remove_improperly_double_newlines)(string)        | Remove spurious double newlines caused by whitespace-only lines.            |
-| [`repair_markdown`](#dn.repair.repair_markdown)(md)                              | Fix common markdown rendering issues.                                       |
-| [`strip_repeated_lines`](#dn.repair.strip_repeated_lines)(md, \*[, min_repeats, ...]) | Remove boilerplate lines that recur throughout scraped/aggregated markdown. |
+| [`fenced_code_chunks`](#dn.repair.fenced_code_chunks)(md)                           | Split `md` into `(is_code, text)` chunks: the fenced code blocks, and the rest.   |
+|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| [`fix_empty_links`](#dn.repair.fix_empty_links)(md)                              | Remove empty links like `[](url)`.                                                |
+| [`fix_multiline_links`](#dn.repair.fix_multiline_links)(md)                          | Fix markdown links whose text spans multiple lines.                               |
+| [`remove_hyperlink_crap`](#dn.repair.remove_hyperlink_crap)(string)                    | Remove unwanted hyperlink artifacts from text.                                    |
+| [`remove_improperly_double_newlines`](#dn.repair.remove_improperly_double_newlines)(string)        | Remove spurious double newlines caused by whitespace-only lines.                  |
+| [`repair_markdown`](#dn.repair.repair_markdown)(md)                              | Fix common markdown rendering issues.                                             |
+| [`strip_repeated_lines`](#dn.repair.strip_repeated_lines)(md, \*[, min_repeats, ...]) | Remove boilerplate lines that recur throughout scraped/aggregated markdown.       |
+
+### dn.repair.fenced_code_chunks(md)
+
+Split `md` into `(is_code, text)` chunks: the fenced code blocks, and the rest.
+
+`is_code` is `None` for a last chunk whose fence is never closed: the caller says
+whether that is code. A block that starts a list’s item ends with the item, so that
+code which is not indented as the item is comes out as text (CommonMark says so too).
+
+```pycon
+>>> list(fenced_code_chunks("a\n```\nb\n```\nc"))
+[(False, 'a\n'), (True, '```\nb\n```\n'), (False, 'c')]
+>>> list(fenced_code_chunks("- ```\n  b\nc\n```\nd"))
+[(True, '- ```\n  b\n'), (False, 'c\n'), (None, '```\nd')]
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 ### dn.repair.fix_empty_links(md)
 

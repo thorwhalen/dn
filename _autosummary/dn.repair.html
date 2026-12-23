@@ -273,27 +273,50 @@ or copy-paste from rich-text sources.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dn.repair.fix_empty_links" title="dn.repair.fix_empty_links"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fix_empty_links</span></code></a>(md)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dn.repair.fenced_code_chunks" title="dn.repair.fenced_code_chunks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fenced_code_chunks</span></code></a>(md)</p></td>
+<td><p>Split <code class="docutils literal notranslate"><span class="pre">md</span></code> into <code class="docutils literal notranslate"><span class="pre">(is_code,</span> <span class="pre">text)</span></code> chunks: the fenced code blocks, and the rest.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#dn.repair.fix_empty_links" title="dn.repair.fix_empty_links"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fix_empty_links</span></code></a>(md)</p></td>
 <td><p>Remove empty links like <code class="docutils literal notranslate"><span class="pre">[](url)</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dn.repair.fix_multiline_links" title="dn.repair.fix_multiline_links"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fix_multiline_links</span></code></a>(md)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dn.repair.fix_multiline_links" title="dn.repair.fix_multiline_links"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fix_multiline_links</span></code></a>(md)</p></td>
 <td><p>Fix markdown links whose text spans multiple lines.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dn.repair.remove_hyperlink_crap" title="dn.repair.remove_hyperlink_crap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_hyperlink_crap</span></code></a>(string)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dn.repair.remove_hyperlink_crap" title="dn.repair.remove_hyperlink_crap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_hyperlink_crap</span></code></a>(string)</p></td>
 <td><p>Remove unwanted hyperlink artifacts from text.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dn.repair.remove_improperly_double_newlines" title="dn.repair.remove_improperly_double_newlines"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_improperly_double_newlines</span></code></a>(string)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dn.repair.remove_improperly_double_newlines" title="dn.repair.remove_improperly_double_newlines"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_improperly_double_newlines</span></code></a>(string)</p></td>
 <td><p>Remove spurious double newlines caused by whitespace-only lines.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dn.repair.repair_markdown" title="dn.repair.repair_markdown"><code class="xref py py-obj docutils literal notranslate"><span class="pre">repair_markdown</span></code></a>(md)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dn.repair.repair_markdown" title="dn.repair.repair_markdown"><code class="xref py py-obj docutils literal notranslate"><span class="pre">repair_markdown</span></code></a>(md)</p></td>
 <td><p>Fix common markdown rendering issues.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dn.repair.strip_repeated_lines" title="dn.repair.strip_repeated_lines"><code class="xref py py-obj docutils literal notranslate"><span class="pre">strip_repeated_lines</span></code></a>(md, *[, min_repeats, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dn.repair.strip_repeated_lines" title="dn.repair.strip_repeated_lines"><code class="xref py py-obj docutils literal notranslate"><span class="pre">strip_repeated_lines</span></code></a>(md, *[, min_repeats, ...])</p></td>
 <td><p>Remove boilerplate lines that recur throughout scraped/aggregated markdown.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<dl class="py function">
+<dt class="sig sig-object py" id="dn.repair.fenced_code_chunks">
+<span class="sig-prename descclassname"><span class="pre">dn.repair.</span></span><span class="sig-name descname"><span class="pre">fenced_code_chunks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">md</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dn/repair.html#fenced_code_chunks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dn.repair.fenced_code_chunks" title="Link to this definition">¶</a></dt>
+<dd><p>Split <code class="docutils literal notranslate"><span class="pre">md</span></code> into <code class="docutils literal notranslate"><span class="pre">(is_code,</span> <span class="pre">text)</span></code> chunks: the fenced code blocks, and the rest.</p>
+<p><code class="docutils literal notranslate"><span class="pre">is_code</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> for a last chunk whose fence is never closed: the caller says
+whether that is code. A block that starts a list’s item ends with the item, so that
+code which is not indented as the item is comes out as text (CommonMark says so too).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">fenced_code_chunks</span><span class="p">(</span><span class="s2">"a</span><span class="se">\n</span><span class="s2">```</span><span class="se">\n</span><span class="s2">b</span><span class="se">\n</span><span class="s2">```</span><span class="se">\n</span><span class="s2">c"</span><span class="p">))</span>
+<span class="go">[(False, 'a\n'), (True, '```\nb\n```\n'), (False, 'c')]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">fenced_code_chunks</span><span class="p">(</span><span class="s2">"- ```</span><span class="se">\n</span><span class="s2">  b</span><span class="se">\n</span><span class="s2">c</span><span class="se">\n</span><span class="s2">```</span><span class="se">\n</span><span class="s2">d"</span><span class="p">))</span>
+<span class="go">[(True, '- ```\n  b\n'), (False, 'c\n'), (None, '```\nd')]</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="dn.repair.fix_empty_links">
 <span class="sig-prename descclassname"><span class="pre">dn.repair.</span></span><span class="sig-name descname"><span class="pre">fix_empty_links</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">md</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dn/repair.html#fix_empty_links"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dn.repair.fix_empty_links" title="Link to this definition">¶</a></dt>
@@ -541,6 +564,7 @@ since boilerplate is pure noise in an AI context).</p></li>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">dn.repair</a><ul>
+<li><a class="reference internal" href="#dn.repair.fenced_code_chunks"><code class="docutils literal notranslate"><span class="pre">fenced_code_chunks()</span></code></a></li>
 <li><a class="reference internal" href="#dn.repair.fix_empty_links"><code class="docutils literal notranslate"><span class="pre">fix_empty_links()</span></code></a></li>
 <li><a class="reference internal" href="#dn.repair.fix_multiline_links"><code class="docutils literal notranslate"><span class="pre">fix_multiline_links()</span></code></a></li>
 <li><a class="reference internal" href="#dn.repair.remove_hyperlink_crap"><code class="docutils literal notranslate"><span class="pre">remove_hyperlink_crap()</span></code></a></li>
@@ -558,7 +582,7 @@ since boilerplate is pure noise in an AI context).</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=36140909"></script>
+</div><script src="../_static/documentation_options.js?v=9f547d6f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

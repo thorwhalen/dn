@@ -940,19 +940,15 @@
         <span class="kn">from</span><span class="w"> </span><span class="nn">ebooklib</span><span class="w"> </span><span class="kn">import</span> <span class="n">epub</span>
 
         <span class="kn">from</span><span class="w"> </span><span class="nn">dn.ebook</span><span class="w"> </span><span class="kn">import</span> <span class="n">body_soup</span>
+
+        <span class="k">if</span> <span class="n">to_markdown</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="kn">import</span><span class="w"> </span><span class="nn">markdownify</span>  <span class="c1"># noqa: F401 - what html_text_to_markdown needs</span>
     <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
             <span class="s2">"ebook_sections needs the 'ebook' extra: EbookLib and markdownify (which brings bs4)."</span>
         <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
     <span class="k">if</span> <span class="n">to_markdown</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">markdownify</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarkdownConverter</span>
-
-        <span class="kn">from</span><span class="w"> </span><span class="nn">dn.src</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTML_TO_MARKDOWN_DEFAULTS</span><span class="p">,</span> <span class="n">_collapse_blank_runs</span>
-
-        <span class="n">converter</span> <span class="o">=</span> <span class="n">MarkdownConverter</span><span class="p">(</span><span class="o">**</span><span class="n">HTML_TO_MARKDOWN_DEFAULTS</span><span class="p">)</span>
-
-        <span class="k">def</span><span class="w"> </span><span class="nf">to_markdown</span><span class="p">(</span><span class="n">html</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">_collapse_blank_runs</span><span class="p">(</span><span class="n">converter</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="n">html</span><span class="p">))</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">dn.src</span><span class="w"> </span><span class="kn">import</span> <span class="n">html_text_to_markdown</span> <span class="k">as</span> <span class="n">to_markdown</span>
 
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ebook</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
         <span class="n">ebook</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">(</span><span class="n">ebook</span><span class="p">)</span>
@@ -1176,7 +1172,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=36140909"></script>
+</div><script src="../../_static/documentation_options.js?v=9f547d6f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

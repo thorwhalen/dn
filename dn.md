@@ -1,4 +1,4 @@
-> built 2026-12-23 14:32 UTC from 457fac7 (main) · dn 0.0.28. Details: build_info.json
+> built 2026-12-23 17:43 UTC from d0dd261 (main) · dn 0.0.29. Details: build_info.json
 
 # index.html.md
 
@@ -1115,13 +1115,32 @@ Individual fixers can be used standalone or composed.
 
 ### Functions
 
-| [`fix_empty_links`](_autosummary/dn.repair.html.md#dn.repair.fix_empty_links)(md)                              | Remove empty links like `[](url)`.                                          |
-|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| [`fix_multiline_links`](_autosummary/dn.repair.html.md#dn.repair.fix_multiline_links)(md)                          | Fix markdown links whose text spans multiple lines.                         |
-| [`remove_hyperlink_crap`](_autosummary/dn.repair.html.md#dn.repair.remove_hyperlink_crap)(string)                    | Remove unwanted hyperlink artifacts from text.                              |
-| [`remove_improperly_double_newlines`](_autosummary/dn.repair.html.md#dn.repair.remove_improperly_double_newlines)(string)        | Remove spurious double newlines caused by whitespace-only lines.            |
-| [`repair_markdown`](_autosummary/dn.repair.html.md#dn.repair.repair_markdown)(md)                              | Fix common markdown rendering issues.                                       |
-| [`strip_repeated_lines`](_autosummary/dn.repair.html.md#dn.repair.strip_repeated_lines)(md, \*[, min_repeats, ...]) | Remove boilerplate lines that recur throughout scraped/aggregated markdown. |
+| [`fenced_code_chunks`](_autosummary/dn.repair.html.md#dn.repair.fenced_code_chunks)(md)                           | Split `md` into `(is_code, text)` chunks: the fenced code blocks, and the rest.   |
+|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| [`fix_empty_links`](_autosummary/dn.repair.html.md#dn.repair.fix_empty_links)(md)                              | Remove empty links like `[](url)`.                                                |
+| [`fix_multiline_links`](_autosummary/dn.repair.html.md#dn.repair.fix_multiline_links)(md)                          | Fix markdown links whose text spans multiple lines.                               |
+| [`remove_hyperlink_crap`](_autosummary/dn.repair.html.md#dn.repair.remove_hyperlink_crap)(string)                    | Remove unwanted hyperlink artifacts from text.                                    |
+| [`remove_improperly_double_newlines`](_autosummary/dn.repair.html.md#dn.repair.remove_improperly_double_newlines)(string)        | Remove spurious double newlines caused by whitespace-only lines.                  |
+| [`repair_markdown`](_autosummary/dn.repair.html.md#dn.repair.repair_markdown)(md)                              | Fix common markdown rendering issues.                                             |
+| [`strip_repeated_lines`](_autosummary/dn.repair.html.md#dn.repair.strip_repeated_lines)(md, \*[, min_repeats, ...]) | Remove boilerplate lines that recur throughout scraped/aggregated markdown.       |
+
+### dn.repair.fenced_code_chunks(md)
+
+Split `md` into `(is_code, text)` chunks: the fenced code blocks, and the rest.
+
+`is_code` is `None` for a last chunk whose fence is never closed: the caller says
+whether that is code. A block that starts a list’s item ends with the item, so that
+code which is not indented as the item is comes out as text (CommonMark says so too).
+
+```pycon
+>>> list(fenced_code_chunks("a\n```\nb\n```\nc"))
+[(False, 'a\n'), (True, '```\nb\n```\n'), (False, 'c')]
+>>> list(fenced_code_chunks("- ```\n  b\nc\n```\nd"))
+[(True, '- ```\n  b\n'), (False, 'c\n'), (None, '```\nd')]
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 ### dn.repair.fix_empty_links(md)
 
@@ -2082,16 +2101,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 14:32 UTC** from commit 457fac7 on branch main, for **dn 0.0.28** (from pyproject.toml).
+This documentation was built on **2026-12-23 17:43 UTC** from commit d0dd261 on branch main, for **dn 0.0.29** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.29) is behind the latest release on PyPI (0.0.30): `pip install dn` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 457fac781e1b5c6532fa60262ed9de505cb1bb85 |
+| Commit              | d0dd261c75eb65deba0c09a404df689fea020a26 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2102,15 +2123,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/dn                                                                 |
-| Run          | 51356646920                                                                   |
+| Run          | 51397366773                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 457fac781e1b5c6532fa60262ed9de505cb1bb85 (in the history of the built commit) |
+| Event commit | d0dd261c75eb65deba0c09a404df689fea020a26 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2129,14 +2150,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.28, the same as the documented version.
+Latest release: 0.0.30, newer than the documented version (0.0.29).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/dn && cd dn
-git checkout 457fac781e1b5c6532fa60262ed9de505cb1bb85
-pip install "epythet==0.2.26"
+git checkout d0dd261c75eb65deba0c09a404df689fea020a26
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
