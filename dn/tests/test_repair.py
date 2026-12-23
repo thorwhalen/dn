@@ -1,5 +1,7 @@
 """Tests for the markdown repair functions."""
 
+import time
+
 import pytest
 
 from dn.repair import fix_empty_links, fix_multiline_links, repair_markdown
@@ -76,3 +78,29 @@ Read [the guide](http://x.com/guide).
 
 [Delta kites](http://x.com/delta) — Fast.
 """
+
+
+@pytest.mark.parametrize(
+    "md, expected",
+    [
+        ("[A\n\\[b\nc](u)", "[A](u) — \\[b c"),
+        ("[Kite \\[1\\]\nfast](u)", "[Kite \\[1\\]](u) — fast"),
+        ("[Kite!\r\nfast](u)", "[Kite!](u) — fast"),
+        # a bracket that opens nothing, before a link
+        ("arr[0\nthen [a](u)", "arr[0\nthen [a](u)"),
+        ("\\[not a link\nbut [a\nb](u)", "\\[not a link\nbut [a](u) — b"),
+    ],
+)
+def test_other_brackets_around_multiline_links(md, expected):
+    assert fix_multiline_links(md) == expected
+
+
+def test_an_escaped_mark_before_an_empty_link_is_not_an_image():
+    assert fix_empty_links("Hello\\![](u)") == "Hello\\!"
+
+
+@pytest.mark.parametrize("unit", ["[a](b \n", "[![a](b ", "![a](b ", "[a\n", "[![" + " " * 20])
+def test_unclosed_links_take_little_time(unit):
+    start = time.perf_counter()
+    fix_multiline_links("[x](y) " + unit * 20_000)  # seconds when quadratic
+    assert time.perf_counter() - start < 2
