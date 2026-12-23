@@ -9,6 +9,12 @@ to markdown format. It includes:
 - Functions to convert bytes to markdown
 - Store-based converters for processing multiple files
 
+### Module Attributes
+
+| [`HTML_ALIASES`](#dn.src.HTML_ALIASES)       | Other names of the html format; a table of converters needs only `"html"`.   |
+|---------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`PLAIN_TEXT_FORMATS`](#dn.src.PLAIN_TEXT_FORMATS) | it is decoded and otherwise left alone.                                      |
+
 ### Functions
 
 | [`add_dflt_converter`](#dn.src.add_dflt_converter)(input_format, converter)     | Add (or change) a default converter for a given input format.                                                                 |
@@ -20,6 +26,7 @@ to markdown format. It includes:
 | [`extract_with_record`](#dn.src.extract_with_record)(b[, input_format])          | Convert like [`bytes_to_markdown()`](#dn.src.bytes_to_markdown), and say what happened; never raises.       |
 | [`get_extension`](#dn.src.get_extension)(path)                             | Get the extension of a file path.                                                                                             |
 | [`notebook_to_markdown`](#dn.src.notebook_to_markdown)([src_notebook, ...])       | Converts a Jupyter notebook to Markdown, applying a output text processors.                                                   |
+| [`plain_text_to_markdown`](#dn.src.plain_text_to_markdown)(text_bytes)              | Decode plain text, keeping its blank lines, indentation and angle brackets.                                                   |
 | [`strip_notebook_outputs`](#dn.src.strip_notebook_outputs)(src[, dst, attachments]) | Write a copy of the notebook `src` without outputs and execution counts.                                                      |
 | `truncate_text`(text, \*[, max_chars])                                                           |                                                                                                                               |
 | [`try_to_convert_to_markdown`](#dn.src.try_to_convert_to_markdown)(data[, key, ...])    | Attempts to identify the content type of the given bytes and convert it to markdown using appropriate converters from dn.src. |
@@ -48,6 +55,17 @@ with `error` None means the text is from a later attempt, not from a failure.
 
 False when no converter handled the format (the fallback ran or nothing did).
 
+### dn.src.HTML_ALIASES *= ('htm', 'xhtml', 'shtml')*
+
+Other names of the html format; a table of converters needs only `"html"`.
+
+### dn.src.PLAIN_TEXT_FORMATS *= ('md', 'markdown', 'txt', 'text')*
+
+it is decoded and otherwise left alone.
+
+* **Type:**
+  Formats whose text is already the markdown
+
 ### dn.src.add_dflt_converter(input_format, converter)
 
 Add (or change) a default converter for a given input format.
@@ -55,7 +73,7 @@ Add (or change) a default converter for a given input format.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### dn.src.bytes_store_to_markdown_store(src_files, target_store=None, \*, converters={'azw': functools.partial(<function ebook_to_markdown>, input_format='azw'), 'azw3': functools.partial(<function ebook_to_markdown>, input_format='azw3'), 'azw4': functools.partial(<function ebook_to_markdown>, input_format='azw4'), 'chm': functools.partial(<function ebook_to_markdown>, input_format='chm'), 'docx': functools.partial(<function ebook_to_markdown>, input_format='docx'), 'epub': functools.partial(<function ebook_to_markdown>, input_format='epub'), 'fb2': functools.partial(<function ebook_to_markdown>, input_format='fb2'), 'fbz': functools.partial(<function ebook_to_markdown>, input_format='fbz'), 'htmlz': functools.partial(<function ebook_to_markdown>, input_format='htmlz'), 'ipynb': <function notebook_to_markdown>, 'kepub': functools.partial(<function ebook_to_markdown>, input_format='kepub'), 'lit': functools.partial(<function ebook_to_markdown>, input_format='lit'), 'lrf': functools.partial(<function ebook_to_markdown>, input_format='lrf'), 'mobi': functools.partial(<function ebook_to_markdown>, input_format='mobi'), 'odt': functools.partial(<function ebook_to_markdown>, input_format='odt'), 'pmlz': functools.partial(<function ebook_to_markdown>, input_format='pmlz'), 'pobi': functools.partial(<function ebook_to_markdown>, input_format='pobi'), 'rtf': functools.partial(<function ebook_to_markdown>, input_format='rtf'), 'txtz': functools.partial(<function ebook_to_markdown>, input_format='txtz'), 'updb': functools.partial(<function ebook_to_markdown>, input_format='updb')}, fallback=<function default_fallback>, ext_to_input_format=<function <lambda>>, try_bytes_detection=True, verbose=False, old_to_new_key=<function <lambda>>, target_store_egress=<function identity>, records=None)
+### dn.src.bytes_store_to_markdown_store(src_files, target_store=None, \*, converters={'azw': functools.partial(<function ebook_to_markdown>, input_format='azw'), 'azw3': functools.partial(<function ebook_to_markdown>, input_format='azw3'), 'azw4': functools.partial(<function ebook_to_markdown>, input_format='azw4'), 'chm': functools.partial(<function ebook_to_markdown>, input_format='chm'), 'docx': functools.partial(<function ebook_to_markdown>, input_format='docx'), 'epub': functools.partial(<function ebook_to_markdown>, input_format='epub'), 'fb2': functools.partial(<function ebook_to_markdown>, input_format='fb2'), 'fbz': functools.partial(<function ebook_to_markdown>, input_format='fbz'), 'htmlz': functools.partial(<function ebook_to_markdown>, input_format='htmlz'), 'ipynb': <function notebook_to_markdown>, 'kepub': functools.partial(<function ebook_to_markdown>, input_format='kepub'), 'lit': functools.partial(<function ebook_to_markdown>, input_format='lit'), 'lrf': functools.partial(<function ebook_to_markdown>, input_format='lrf'), 'markdown': <function plain_text_to_markdown>, 'md': <function plain_text_to_markdown>, 'mobi': functools.partial(<function ebook_to_markdown>, input_format='mobi'), 'odt': functools.partial(<function ebook_to_markdown>, input_format='odt'), 'pmlz': functools.partial(<function ebook_to_markdown>, input_format='pmlz'), 'pobi': functools.partial(<function ebook_to_markdown>, input_format='pobi'), 'rtf': functools.partial(<function ebook_to_markdown>, input_format='rtf'), 'text': <function plain_text_to_markdown>, 'txt': <function plain_text_to_markdown>, 'txtz': functools.partial(<function ebook_to_markdown>, input_format='txtz'), 'updb': functools.partial(<function ebook_to_markdown>, input_format='updb')}, fallback=<function default_fallback>, ext_to_input_format=<function <lambda>>, try_bytes_detection=True, verbose=False, old_to_new_key=<function <lambda>>, target_store_egress=<function identity>, records=None)
 
 Converts files to markdown using the enhanced bytes_to_markdown function.
 
@@ -88,13 +106,14 @@ result = bytes_store_to_markdown_store(‘path/to/files’, ‘path/to/output’
 result = bytes_store_to_markdown_store(‘path/to/files’, ‘path/to/output’,
 : ext_to_input_format=None)
 
-### dn.src.bytes_to_markdown(b, input_format=None, \*, key=None, converters={'azw': functools.partial(<function ebook_to_markdown>, input_format='azw'), 'azw3': functools.partial(<function ebook_to_markdown>, input_format='azw3'), 'azw4': functools.partial(<function ebook_to_markdown>, input_format='azw4'), 'chm': functools.partial(<function ebook_to_markdown>, input_format='chm'), 'docx': functools.partial(<function ebook_to_markdown>, input_format='docx'), 'epub': functools.partial(<function ebook_to_markdown>, input_format='epub'), 'fb2': functools.partial(<function ebook_to_markdown>, input_format='fb2'), 'fbz': functools.partial(<function ebook_to_markdown>, input_format='fbz'), 'htmlz': functools.partial(<function ebook_to_markdown>, input_format='htmlz'), 'ipynb': <function notebook_to_markdown>, 'kepub': functools.partial(<function ebook_to_markdown>, input_format='kepub'), 'lit': functools.partial(<function ebook_to_markdown>, input_format='lit'), 'lrf': functools.partial(<function ebook_to_markdown>, input_format='lrf'), 'mobi': functools.partial(<function ebook_to_markdown>, input_format='mobi'), 'odt': functools.partial(<function ebook_to_markdown>, input_format='odt'), 'pmlz': functools.partial(<function ebook_to_markdown>, input_format='pmlz'), 'pobi': functools.partial(<function ebook_to_markdown>, input_format='pobi'), 'rtf': functools.partial(<function ebook_to_markdown>, input_format='rtf'), 'txtz': functools.partial(<function ebook_to_markdown>, input_format='txtz'), 'updb': functools.partial(<function ebook_to_markdown>, input_format='updb')}, fallback=<function default_fallback>, ext_to_input_format=<function <lambda>>, try_bytes_detection=True, verbose=False, record=None)
+### dn.src.bytes_to_markdown(b, input_format=None, \*, key=None, converters={'azw': functools.partial(<function ebook_to_markdown>, input_format='azw'), 'azw3': functools.partial(<function ebook_to_markdown>, input_format='azw3'), 'azw4': functools.partial(<function ebook_to_markdown>, input_format='azw4'), 'chm': functools.partial(<function ebook_to_markdown>, input_format='chm'), 'docx': functools.partial(<function ebook_to_markdown>, input_format='docx'), 'epub': functools.partial(<function ebook_to_markdown>, input_format='epub'), 'fb2': functools.partial(<function ebook_to_markdown>, input_format='fb2'), 'fbz': functools.partial(<function ebook_to_markdown>, input_format='fbz'), 'htmlz': functools.partial(<function ebook_to_markdown>, input_format='htmlz'), 'ipynb': <function notebook_to_markdown>, 'kepub': functools.partial(<function ebook_to_markdown>, input_format='kepub'), 'lit': functools.partial(<function ebook_to_markdown>, input_format='lit'), 'lrf': functools.partial(<function ebook_to_markdown>, input_format='lrf'), 'markdown': <function plain_text_to_markdown>, 'md': <function plain_text_to_markdown>, 'mobi': functools.partial(<function ebook_to_markdown>, input_format='mobi'), 'odt': functools.partial(<function ebook_to_markdown>, input_format='odt'), 'pmlz': functools.partial(<function ebook_to_markdown>, input_format='pmlz'), 'pobi': functools.partial(<function ebook_to_markdown>, input_format='pobi'), 'rtf': functools.partial(<function ebook_to_markdown>, input_format='rtf'), 'text': <function plain_text_to_markdown>, 'txt': <function plain_text_to_markdown>, 'txtz': functools.partial(<function ebook_to_markdown>, input_format='txtz'), 'updb': functools.partial(<function ebook_to_markdown>, input_format='updb')}, fallback=<function default_fallback>, ext_to_input_format=<function <lambda>>, try_bytes_detection=True, verbose=False, record=None)
 
 Convert bytes to markdown text using a flexible detection strategy.
 
 The function follows this logic to find a converter:
 
-1. If input_format is provided, use it directly to find a converter
+1. If input_format is provided, use it directly to find a converter (but a PDF, an
+   HTML page or a notebook said to be plain text goes to step 3)
 2. If input_format is None but key is provided, extract format using ext_to_input_format
 3. If try_bytes_detection is True, attempt content-type detection from bytes
 4. If no converter found through above methods, use the fallback
@@ -141,7 +160,7 @@ Fallback converter that attempts basic text extraction.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### dn.src.extensions_not_supported_by_converters(paths, converters={'azw': functools.partial(<function ebook_to_markdown>, input_format='azw'), 'azw3': functools.partial(<function ebook_to_markdown>, input_format='azw3'), 'azw4': functools.partial(<function ebook_to_markdown>, input_format='azw4'), 'chm': functools.partial(<function ebook_to_markdown>, input_format='chm'), 'docx': functools.partial(<function ebook_to_markdown>, input_format='docx'), 'epub': functools.partial(<function ebook_to_markdown>, input_format='epub'), 'fb2': functools.partial(<function ebook_to_markdown>, input_format='fb2'), 'fbz': functools.partial(<function ebook_to_markdown>, input_format='fbz'), 'htmlz': functools.partial(<function ebook_to_markdown>, input_format='htmlz'), 'ipynb': <function notebook_to_markdown>, 'kepub': functools.partial(<function ebook_to_markdown>, input_format='kepub'), 'lit': functools.partial(<function ebook_to_markdown>, input_format='lit'), 'lrf': functools.partial(<function ebook_to_markdown>, input_format='lrf'), 'mobi': functools.partial(<function ebook_to_markdown>, input_format='mobi'), 'odt': functools.partial(<function ebook_to_markdown>, input_format='odt'), 'pmlz': functools.partial(<function ebook_to_markdown>, input_format='pmlz'), 'pobi': functools.partial(<function ebook_to_markdown>, input_format='pobi'), 'rtf': functools.partial(<function ebook_to_markdown>, input_format='rtf'), 'txtz': functools.partial(<function ebook_to_markdown>, input_format='txtz'), 'updb': functools.partial(<function ebook_to_markdown>, input_format='updb')})
+### dn.src.extensions_not_supported_by_converters(paths, converters={'azw': functools.partial(<function ebook_to_markdown>, input_format='azw'), 'azw3': functools.partial(<function ebook_to_markdown>, input_format='azw3'), 'azw4': functools.partial(<function ebook_to_markdown>, input_format='azw4'), 'chm': functools.partial(<function ebook_to_markdown>, input_format='chm'), 'docx': functools.partial(<function ebook_to_markdown>, input_format='docx'), 'epub': functools.partial(<function ebook_to_markdown>, input_format='epub'), 'fb2': functools.partial(<function ebook_to_markdown>, input_format='fb2'), 'fbz': functools.partial(<function ebook_to_markdown>, input_format='fbz'), 'htmlz': functools.partial(<function ebook_to_markdown>, input_format='htmlz'), 'ipynb': <function notebook_to_markdown>, 'kepub': functools.partial(<function ebook_to_markdown>, input_format='kepub'), 'lit': functools.partial(<function ebook_to_markdown>, input_format='lit'), 'lrf': functools.partial(<function ebook_to_markdown>, input_format='lrf'), 'markdown': <function plain_text_to_markdown>, 'md': <function plain_text_to_markdown>, 'mobi': functools.partial(<function ebook_to_markdown>, input_format='mobi'), 'odt': functools.partial(<function ebook_to_markdown>, input_format='odt'), 'pmlz': functools.partial(<function ebook_to_markdown>, input_format='pmlz'), 'pobi': functools.partial(<function ebook_to_markdown>, input_format='pobi'), 'rtf': functools.partial(<function ebook_to_markdown>, input_format='rtf'), 'text': <function plain_text_to_markdown>, 'txt': <function plain_text_to_markdown>, 'txtz': functools.partial(<function ebook_to_markdown>, input_format='txtz'), 'updb': functools.partial(<function ebook_to_markdown>, input_format='updb')})
 
 Returns a set of file extensions that are not supported by the given converters.
 
@@ -197,6 +216,22 @@ Converts a Jupyter notebook to Markdown, applying a output text processors.
     Markdown cells only. Notebooks that embed outputs (images, tables) reach
     tens or hundreds of MB, and the text a reader wants is in the cells.
     See also [`strip_notebook_outputs()`](#dn.src.strip_notebook_outputs).
+
+### dn.src.plain_text_to_markdown(text_bytes)
+
+Decode plain text, keeping its blank lines, indentation and angle brackets.
+
+UTF-8, or UTF-16 or UTF-32 with a byte order mark, else Windows-1252. UTF-8 with
+some invalid bytes (a file cut inside a character) is still read as UTF-8. Line ends
+become `\n`, as when Python reads a text file.
+
+```pycon
+>>> plain_text_to_markdown(b"# T\r\n\r\n    x = List<int>\r\n")
+'# T\n\n    x = List<int>\n'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### dn.src.strip_notebook_outputs(src, dst=None, `*`, attachments=False)
 

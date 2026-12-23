@@ -4,6 +4,13 @@ dn.src
 .. automodule:: dn.src
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      HTML_ALIASES
+      PLAIN_TEXT_FORMATS
+   
    .. rubric:: Functions
 
    .. autosummary::
@@ -16,6 +23,7 @@ dn.src
       extract_with_record
       get_extension
       notebook_to_markdown
+      plain_text_to_markdown
       strip_notebook_outputs
       truncate_text
       try_to_convert_to_markdown
