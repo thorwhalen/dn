@@ -564,6 +564,9 @@ def test_utf8_text_with_a_few_invalid_bytes_is_still_utf8():
     log = bytes_to_markdown(text.encode() + b"\xff end", key="a.log")
     assert log == text + "\ufffd end"
     assert bytes_to_markdown("a caf\u00e9".encode("utf-32"), key="a.txt") == "a caf\u00e9"
+    for text in ("caf\ufffd ok", "\u00e9 \ufffd \ufffd \ufffd"):  # valid, though it says otherwise
+        assert bytes_to_markdown(text.encode(), key="a.txt") == text
+    assert bytes_to_markdown(b"\xef\xbb\xbfa \xff b", key="a.txt") == "a \ufffd b"
 
 
 @pytest.mark.parametrize("name", ["html", "htm", "xhtml", "shtml"])
@@ -571,6 +574,30 @@ def test_html_that_starts_with_text(name):
     html = b"Intro <b>bold</b><p>Two</p>"
     for md in (bytes_to_markdown(html, name), bytes_to_markdown(html, key=f"a.{name}")):
         assert "**bold**" in md and "<" not in md
+    from dn.src import dflt_converters, try_to_convert_to_markdown
+
+    assert "**bold**" in try_to_convert_to_markdown(html, f"a.{name}")
+    own = {**dflt_converters, "html": lambda b: "OWN"}
+    assert bytes_to_markdown(html, name, converters=own) == "OWN"
+    assert bytes_to_markdown(html, key=f"a.{name}", converters=own) == "OWN"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "We look for\n%PDF- first.\n\n    List<int>\n\nThe main objective is speed.\n",
+        "<html-viewer src=x>\n\n    List<int>\n",
+    ],
+)
+def test_text_that_only_resembles_a_document_is_text(text):
+    assert bytes_to_markdown(text.encode(), key="a.md") == text
+
+
+@pytest.mark.parametrize("first", ["<?xml version='1.0'?>\n<!DOCTYPE html>", "<!-- a --><!-- b -->"])
+def test_a_page_may_start_with_a_declaration_or_a_comment(first):
+    page = f"{first}\n<html><body><h1>T</h1></body></html>".encode()
+    md = bytes_to_markdown(page, key="a.txt")
+    assert "# T" in md and "<h1>" not in md
 
 
 def test_a_whole_page_or_notebook_named_as_text_is_converted(tmp_path):

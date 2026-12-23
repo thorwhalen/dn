@@ -387,8 +387,10 @@ with ignore_import_errors:
         )
         return _collapse_blank_runs(converter.convert(html_str))
 
-    for _format in ("html", "htm", "xhtml", "shtml"):
-        dflt_converters[_format] = html_to_markdown
+    dflt_converters["html"] = html_to_markdown
+
+#: Other names of the html format; a table of converters needs only ``"html"``.
+HTML_ALIASES = ("htm", "xhtml", "shtml")
 
 
 # Plain text (markdown included)
@@ -408,9 +410,30 @@ _WIDE_BOMS = tuple(_ENCODING_OF_BOM)
 # and escape are allowed: logs and terminal captures have them).
 _NOT_TEXT_RE = re.compile(rb"[\x00-\x07\x0b\x0e-\x1a\x1c-\x1f]")
 _MARKUP_START_RE = re.compile(rb"(?:\xef\xbb\xbf)?\s*<[a-zA-Z!?/]")
+# A whole HTML page: its first tag, after any spaces, XML declarations and comments
 _HTML_PAGE_RE = re.compile(
-    rb"(?:\xef\xbb\xbf)?\s*<(?:!doctype\s+html|html)\b", re.IGNORECASE
+    rb"(?:\xef\xbb\xbf)?(?:\s|<\?(?:(?!\?>).)*\?>|<!--(?:(?!-->).)*-->)*"
+    rb"<(?:!doctype\s+html|html)(?=[\s>])",
+    re.IGNORECASE | re.DOTALL,
 )
+_PDF_HEADER_LINE_RE = re.compile(rb"[\r\n]%PDF-")
+_PDF_OBJECT_LINE_RE = re.compile(rb"[\r\n]\d+ \d+ obj\b")
+
+
+def _decode_invalid_utf8(data: bytes) -> str:
+    """Decode bytes that are not valid UTF-8: damaged UTF-8, or Windows-1252.
+
+    Damaged UTF-8 still has more valid characters above ASCII than invalid bytes.
+    """
+    text = data.decode("utf-8-sig", errors="replace")
+    n_invalid = text.count("\ufffd") - data.count("\ufffd".encode())
+    n_valid = sum(char > "\x7f" for char in text) - n_invalid
+    if n_valid >= n_invalid or data.startswith(codecs.BOM_UTF8):
+        return text
+    try:
+        return data.decode("cp1252")
+    except UnicodeDecodeError:
+        return data.decode("latin-1")  # takes any byte
 
 
 def plain_text_to_markdown(text_bytes: bytes) -> str:
@@ -427,14 +450,10 @@ def plain_text_to_markdown(text_bytes: bytes) -> str:
     if bom:
         text = text_bytes.decode(_ENCODING_OF_BOM[bom], errors="replace")
     else:
-        text = text_bytes.decode("utf-8-sig", errors="replace")
-        n_invalid = text.count("\ufffd")
-        n_valid = sum(char > "\x7f" for char in text) - n_invalid if n_invalid else 0
-        if n_invalid > n_valid:  # not UTF-8, where characters above ASCII are valid
-            try:
-                text = text_bytes.decode("cp1252")
-            except UnicodeDecodeError:
-                text = text_bytes.decode("latin-1")  # takes any byte
+        try:
+            text = text_bytes.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = _decode_invalid_utf8(text_bytes)
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
@@ -447,8 +466,13 @@ def _is_binary(data: bytes) -> bool:
     if data.startswith(_WIDE_BOMS):
         return False
     # A PDF may have a few bytes before its header
-    is_pdf = _is_pdf(data) or (b"%PDF-" in data[:1024] and b" obj" in data)
-    return is_pdf or b"\x00" in data
+    return (
+        _is_pdf(data)
+        or b"\x00" in data
+        or bool(
+            _PDF_HEADER_LINE_RE.search(data[:1024]) and _PDF_OBJECT_LINE_RE.search(data)
+        )
+    )
 
 
 def _looks_like_plain_text(data: bytes) -> bool:
@@ -471,6 +495,8 @@ def _converter_for(input_format: str, data: bytes, converters: Mapping):
     whole HTML page or a notebook saved as ``.txt``), so that the content decides.
     """
     converter = converters.get(input_format)
+    if converter is None and input_format in HTML_ALIASES:
+        return converters.get("html")
     if converter is plain_text_to_markdown and (
         _is_binary(data)
         or _HTML_PAGE_RE.match(data)
@@ -914,6 +940,8 @@ def _detect_content_type(
     # Try to use extension from the key if available
     if key:
         extension = Path(key).suffix.lstrip(".").lower()
+        if extension in HTML_ALIASES:
+            extension = "html"
         if extension in AUTOWIRED_EBOOK_FORMATS or extension in (
             "pdf",
             "docx",
