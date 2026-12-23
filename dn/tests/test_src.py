@@ -665,3 +665,65 @@ def test_pptx_tables_and_groups_are_read(tmp_path):
     assert expected_table in md
     parts = ["Kites", "| Kind", "In a group", "In a nested group", "After"]
     assert [md.index(p) for p in parts] == sorted(md.index(p) for p in parts)
+
+
+# --- rare inputs of the format detection ----------------------------------------------
+
+
+def _ascii_pdf(text="Kites"):
+    """A small PDF of printable characters only."""
+    stream = f"BT /F1 24 Tf 72 700 Td ({text}) Tj ET"
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R"
+        " /Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    pdf, starts = "%PDF-1.4\n", []
+    for n, body in enumerate(objects, 1):
+        starts.append(len(pdf))
+        pdf += f"{n} 0 obj\n{body}\nendobj\n"
+    rows = "".join(f"{start:010} 00000 n \n" for start in starts)
+    trailer = f"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{len(pdf)}\n%%EOF\n"
+    return (f"{pdf}xref\n0 6\n0000000000 65535 f \n{rows}{trailer}").encode("ascii")
+
+
+@pytest.mark.parametrize("before", [b"", b" ", b"\xef\xbb\xbf", b"\xef\xbb\xbf\r\n", b"\n"])
+@pytest.mark.parametrize("key", [None, "download", "a.txt"])
+def test_a_pdf_of_printable_characters_is_read_as_a_pdf(before, key):
+    pytest.importorskip("pypdf")
+    md = bytes_to_markdown(before + _ascii_pdf(), key=key)
+    assert "Kites" in md and "endobj" not in md
+
+
+def test_a_page_that_quotes_the_start_of_a_pdf_is_text():
+    text = "# The format\n\n```\n%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n```\n"
+    for key in ("a.md", None):
+        assert bytes_to_markdown(text.encode(), key=key) == text
+
+
+def test_a_long_first_comment_takes_little_memory():
+    import tracemalloc
+
+    from dn.src import _converter_for, dflt_converters
+
+    page = b"<!-- " + b"kite " * 200_000 + b"--> <html><p>T</p></html>"
+    tracemalloc.start()
+    try:
+        assert _converter_for("txt", page, dflt_converters) is None
+        assert tracemalloc.get_traced_memory()[1] < 5 * len(page)
+    finally:
+        tracemalloc.stop()
+
+
+@pytest.mark.parametrize("name", ["htm", "xhtml", "shtml", "HTM"])
+def test_a_converter_of_the_callers_own_for_another_name_of_html_is_used(name):
+    from dn.src import dflt_converters, try_to_convert_to_markdown
+
+    page = b"<html><p>T</p></html>"
+    for table in ({}, dflt_converters):
+        own = {**table, name.lower(): lambda b: "OWN"}
+        assert try_to_convert_to_markdown(page, f"a.{name}", converters=own) == "OWN"
+        assert bytes_to_markdown(page, key=f"a.{name}", converters=own) == "OWN"
