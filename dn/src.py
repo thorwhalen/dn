@@ -387,7 +387,8 @@ with ignore_import_errors:
         )
         return _collapse_blank_runs(converter.convert(html_str))
 
-    dflt_converters["html"] = html_to_markdown
+    for _format in ("html", "htm", "xhtml", "shtml"):
+        dflt_converters[_format] = html_to_markdown
 
 
 # Plain text (markdown included)
@@ -395,29 +396,45 @@ with ignore_import_errors:
 #: Formats whose text is already the markdown: it is decoded and otherwise left alone.
 PLAIN_TEXT_FORMATS = ("md", "markdown", "txt", "text")
 
-_UTF16_BOMS = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+# Encodings a byte order mark names. UTF-32 first: its mark starts with UTF-16's.
+_ENCODING_OF_BOM = {
+    codecs.BOM_UTF32_LE: "utf-32",
+    codecs.BOM_UTF32_BE: "utf-32",
+    codecs.BOM_UTF16_LE: "utf-16",
+    codecs.BOM_UTF16_BE: "utf-16",
+}
+_WIDE_BOMS = tuple(_ENCODING_OF_BOM)
 # Control characters that text files do not hold (tab, newlines, form feed, backspace
 # and escape are allowed: logs and terminal captures have them).
 _NOT_TEXT_RE = re.compile(rb"[\x00-\x07\x0b\x0e-\x1a\x1c-\x1f]")
 _MARKUP_START_RE = re.compile(rb"(?:\xef\xbb\xbf)?\s*<[a-zA-Z!?/]")
+_HTML_PAGE_RE = re.compile(
+    rb"(?:\xef\xbb\xbf)?\s*<(?:!doctype\s+html|html)\b", re.IGNORECASE
+)
 
 
 def plain_text_to_markdown(text_bytes: bytes) -> str:
     r"""Decode plain text, keeping its blank lines, indentation and angle brackets.
 
-    UTF-8, or UTF-16 with a byte order mark, else Windows-1252. Line ends become
-    ``\n``, as when Python reads a text file.
+    UTF-8, or UTF-16 or UTF-32 with a byte order mark, else Windows-1252. UTF-8 with
+    some invalid bytes (a file cut inside a character) is still read as UTF-8. Line ends
+    become ``\n``, as when Python reads a text file.
 
     >>> plain_text_to_markdown(b"# T\r\n\r\n    x = List<int>\r\n")
     '# T\n\n    x = List<int>\n'
     """
-    if text_bytes.startswith(_UTF16_BOMS):
-        text = text_bytes.decode("utf-16", errors="replace")
+    bom = next(filter(text_bytes.startswith, _WIDE_BOMS), None)
+    if bom:
+        text = text_bytes.decode(_ENCODING_OF_BOM[bom], errors="replace")
     else:
-        for encoding in ("utf-8-sig", "cp1252", "latin-1"):  # latin-1 takes any byte
-            with contextlib.suppress(UnicodeDecodeError):
-                text = text_bytes.decode(encoding)
-                break
+        text = text_bytes.decode("utf-8-sig", errors="replace")
+        n_invalid = text.count("\ufffd")
+        n_valid = sum(char > "\x7f" for char in text) - n_invalid if n_invalid else 0
+        if n_invalid > n_valid:  # not UTF-8, where characters above ASCII are valid
+            try:
+                text = text_bytes.decode("cp1252")
+            except UnicodeDecodeError:
+                text = text_bytes.decode("latin-1")  # takes any byte
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
@@ -426,10 +443,12 @@ for _format in PLAIN_TEXT_FORMATS:
 
 
 def _is_binary(data: bytes) -> bool:
-    """Whether *data* is surely not plain text, whatever the file's name says."""
-    if data.startswith(_UTF16_BOMS):
+    """Whether *data* is surely not plain text."""
+    if data.startswith(_WIDE_BOMS):
         return False
-    return data.startswith(b"%PDF-") or b"\x00" in data
+    # A PDF may have a few bytes before its header
+    is_pdf = _is_pdf(data) or (b"%PDF-" in data[:1024] and b" obj" in data)
+    return is_pdf or b"\x00" in data
 
 
 def _looks_like_plain_text(data: bytes) -> bool:
@@ -438,7 +457,7 @@ def _looks_like_plain_text(data: bytes) -> bool:
     >>> _looks_like_plain_text(b"a < b"), _looks_like_plain_text(b"<p>a</p>")
     (True, False)
     """
-    if data.startswith(_UTF16_BOMS):
+    if data.startswith(_WIDE_BOMS):
         return True
     return not (
         _is_binary(data) or _NOT_TEXT_RE.search(data) or _MARKUP_START_RE.match(data)
@@ -448,11 +467,15 @@ def _looks_like_plain_text(data: bytes) -> bool:
 def _converter_for(input_format: str, data: bytes, converters: Mapping):
     """The converter registered for *input_format*, or None.
 
-    None too when the format is plain text and *data* is binary (a PDF saved as
-    ``.txt``), so that the content decides.
+    None too when the format is plain text and *data* is another document (a PDF, a
+    whole HTML page or a notebook saved as ``.txt``), so that the content decides.
     """
     converter = converters.get(input_format)
-    if converter is plain_text_to_markdown and _is_binary(data):
+    if converter is plain_text_to_markdown and (
+        _is_binary(data)
+        or _HTML_PAGE_RE.match(data)
+        or (data.lstrip().startswith(b"{") and _is_ipynb(data))
+    ):
         return None
     return converter
 
@@ -986,7 +1009,7 @@ def try_to_convert_to_markdown(
 
     # A plain text name wins over the content, which may quote HTML
     extension = get_extension(key) if key else ""
-    if extension in PLAIN_TEXT_FORMATS and _converter_for(extension, data, converters):
+    if _converter_for(extension, data, converters) is plain_text_to_markdown:
         content_type = extension
     else:
         content_type = _detect_content_type(data, key, verbose=verbose)
@@ -1194,7 +1217,8 @@ def bytes_to_markdown(
     Convert bytes to markdown text using a flexible detection strategy.
 
     The function follows this logic to find a converter:
-    1. If input_format is provided, use it directly to find a converter
+    1. If input_format is provided, use it directly to find a converter (but a PDF, an
+       HTML page or a notebook said to be plain text goes to step 3)
     2. If input_format is None but key is provided, extract format using ext_to_input_format
     3. If try_bytes_detection is True, attempt content-type detection from bytes
     4. If no converter found through above methods, use the fallback

@@ -558,6 +558,36 @@ def test_a_binary_document_named_txt_is_converted_by_its_content():
         assert text in bytes_to_markdown(src_files[name], "txt")
 
 
+def test_utf8_text_with_a_few_invalid_bytes_is_still_utf8():
+    text = "caf\u00e9 \u65e5\u672c\u8a9e"
+    assert bytes_to_markdown(text.encode() + b"\xe3\x81", key="a.txt").startswith(text)
+    log = bytes_to_markdown(text.encode() + b"\xff end", key="a.log")
+    assert log == text + "\ufffd end"
+    assert bytes_to_markdown("a caf\u00e9".encode("utf-32"), key="a.txt") == "a caf\u00e9"
+
+
+@pytest.mark.parametrize("name", ["html", "htm", "xhtml", "shtml"])
+def test_html_that_starts_with_text(name):
+    html = b"Intro <b>bold</b><p>Two</p>"
+    for md in (bytes_to_markdown(html, name), bytes_to_markdown(html, key=f"a.{name}")):
+        assert "**bold**" in md and "<" not in md
+
+
+def test_a_whole_page_or_notebook_named_as_text_is_converted(tmp_path):
+    from dn.src import try_to_convert_to_markdown
+
+    page = b"\n<!DOCTYPE html>\n<html><body><h1>T</h1></body></html>"
+    notebook = _notebook(tmp_path).read_bytes()
+    for name in ("txt", "md"):
+        assert "# T" in bytes_to_markdown(page, name)
+        assert "<" not in bytes_to_markdown(page, key=f"a.{name}")
+        assert "nbformat" not in bytes_to_markdown(notebook, key=f"a.{name}")
+    pdf = b"\n" + Files(test_data_dir)["test.pdf"]
+    assert "Page 1" in bytes_to_markdown(pdf, key="a.txt")
+    own = {"txt": lambda b: "OWN", "pdf": lambda b: "PDF"}
+    assert try_to_convert_to_markdown(pdf[1:], "a.txt", converters=own) == "PDF"
+
+
 def test_html_of_unknown_name_is_still_converted():
     for html in (b"<p>one <b>two</b></p>", b"\n<!-- c --><h1>T</h1>"):
         assert "<" not in bytes_to_markdown(html)
