@@ -104,3 +104,55 @@ def test_unclosed_links_take_little_time(unit):
     start = time.perf_counter()
     fix_multiline_links("[x](y) " + unit * 20_000)  # seconds when quadratic
     assert time.perf_counter() - start < 2
+
+
+@pytest.mark.parametrize(
+    "md, expected",
+    [
+        ("\\\\[a\nb](u)", "\\\\[a](u) \u2014 b"),
+        ("\\\\\\[a\nb](u)", "\\\\\\[a\nb](u)"),  # the third one escapes the bracket
+        ("[![A cat\n\nasleep](a.png)\nCard](u)", "[![A cat asleep](a.png)](u) \u2014 Card"),
+    ],
+)
+def test_escaped_backslashes_and_blank_lines_in_an_alt_text(md, expected):
+    assert fix_multiline_links(md) == expected
+
+
+BROKEN, FIXED = "[a\nb](u) [](v)\n", "[a](u) \u2014 b \n"
+
+
+@pytest.mark.parametrize("line_end", ["\n", "\r\n"])
+@pytest.mark.parametrize(
+    "opens, closes",
+    [("```", "```"), ("```md", "```"), ("  ~~~", "~~~~"), ("````", "```\n````"), ("~~~", "```\n~~~  ")],
+)
+def test_links_in_a_code_block_are_left_alone(opens, closes, line_end):
+    code = f"{opens}\n{BROKEN}{closes}\n".replace("\n", line_end)
+    assert repair_markdown(BROKEN + code + BROKEN) == FIXED + code + FIXED
+
+
+@pytest.mark.parametrize(
+    "stray", ["```\n", "a ``` b\n", "```inline``` code\n", "    ```\n", "~~~~\n~~~\n"]
+)
+def test_a_fence_that_opens_no_block_keeps_nothing_from_being_repaired(stray):
+    assert repair_markdown(stray + BROKEN) == stray + FIXED
+
+
+@pytest.mark.parametrize("unit", ["[](", "\\\\", "```\n", "````a\n", "[](u\n```\n"])
+def test_empty_links_and_fences_never_closed_take_little_time(unit):
+    start = time.perf_counter()
+    repair_markdown("[](y) " + unit * 40_000)  # seconds when quadratic
+    assert time.perf_counter() - start < 2
+
+
+@pytest.mark.parametrize("marker", ["- ", "* ", "1. ", "10. ", "- 1. ", "-   "])
+def test_a_code_block_that_starts_a_list_item_is_one(marker):
+    block = f"{marker}```\n{' ' * len(marker)}[a\n"
+    block += f"{' ' * len(marker)}b](u)\n{' ' * len(marker)}```\n\n"
+    plain = f"x\n\n```\n{BROKEN}```\n"
+    assert repair_markdown(block + BROKEN + plain) == block + FIXED + plain
+
+
+def test_a_link_around_a_code_block_is_left_as_it_is():
+    card = "[Title\n\n```\ncode\n```\n\nmore](http://x.com)"
+    assert repair_markdown(card) == card

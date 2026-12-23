@@ -410,14 +410,31 @@ _WIDE_BOMS = tuple(_ENCODING_OF_BOM)
 # and escape are allowed: logs and terminal captures have them).
 _NOT_TEXT_RE = re.compile(rb"[\x00-\x07\x0b\x0e-\x1a\x1c-\x1f]")
 _MARKUP_START_RE = re.compile(rb"(?:\xef\xbb\xbf)?\s*<[a-zA-Z!?/]")
-# A whole HTML page: its first tag, after any spaces, XML declarations and comments
-_HTML_PAGE_RE = re.compile(
-    rb"(?:\xef\xbb\xbf)?(?:\s|<\?(?:(?!\?>).)*\?>|<!--(?:(?!-->).)*-->)*"
-    rb"<(?:!doctype\s+html|html)(?=[\s>])",
-    re.IGNORECASE | re.DOTALL,
-)
-_PDF_HEADER_LINE_RE = re.compile(rb"[\r\n]%PDF-")
+_SPACES_RE = re.compile(rb"\s*")
+_HTML_FIRST_TAG_RE = re.compile(rb"<(?:!doctype\s+html|html)(?=[\s>])", re.IGNORECASE)
+# What may come before that tag: an XML declaration, a comment
+_ENDS_OF_PROLOGUE = {b"<?": b"?>", b"<!--": b"-->"}
+_PDF_HEADER_LINE_RE = re.compile(rb"(?:\A(?:\xef\xbb\xbf)?\s*|[\r\n])%PDF-")
 _PDF_OBJECT_LINE_RE = re.compile(rb"[\r\n]\d+ \d+ obj\b")
+
+
+def _is_html_page(data: bytes) -> bool:
+    """Whether *data* is a whole HTML page: its first tag says so.
+
+    >>> _is_html_page(b"<!-- a page --> <html>"), _is_html_page(b"<!-- <html> -->")
+    (True, False)
+    """
+    pos = len(codecs.BOM_UTF8) if data.startswith(codecs.BOM_UTF8) else 0
+    while True:
+        pos = _SPACES_RE.match(data, pos).end()
+        start = next((s for s in _ENDS_OF_PROLOGUE if data.startswith(s, pos)), None)
+        if start is None:
+            return bool(_HTML_FIRST_TAG_RE.match(data, pos))
+        end = _ENDS_OF_PROLOGUE[start]
+        found = data.find(end, pos + len(start))
+        if found < 0:
+            return False
+        pos = found + len(end)
 
 
 def _decode_invalid_utf8(data: bytes) -> str:
@@ -465,14 +482,31 @@ def _is_binary(data: bytes) -> bool:
     """Whether *data* is surely not plain text."""
     if data.startswith(_WIDE_BOMS):
         return False
-    # A PDF may have a few bytes before its header
+    return _is_pdf(data) or b"\x00" in data or _is_wrapped_pdf(data)
+
+
+def _is_wrapped_pdf(data: bytes) -> bool:
+    """Whether *data* is a PDF with other bytes before its header, and not a text quoting one.
+
+    What was sent along with a PDF (a multipart boundary, a warning of the server) may also
+    follow it: then only blank space before the header, or bytes that are no UTF-8, tell.
+    """
+    header = _PDF_HEADER_LINE_RE.search(data[:1024])
+    if not (header and _PDF_OBJECT_LINE_RE.search(data) and b"%%EOF" in data):
+        return False
     return (
-        _is_pdf(data)
-        or b"\x00" in data
-        or bool(
-            _PDF_HEADER_LINE_RE.search(data[:1024]) and _PDF_OBJECT_LINE_RE.search(data)
-        )
+        data.rstrip().endswith(b"%%EOF")
+        or bool(re.match(rb"(?:\xef\xbb\xbf)?\s*%PDF-", data))
+        or not _is_utf8(data)
     )
+
+
+def _is_utf8(data: bytes) -> bool:
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
 
 
 def _looks_like_plain_text(data: bytes) -> bool:
@@ -499,7 +533,7 @@ def _converter_for(input_format: str, data: bytes, converters: Mapping):
         return converters.get("html")
     if converter is plain_text_to_markdown and (
         _is_binary(data)
-        or _HTML_PAGE_RE.match(data)
+        or _is_html_page(data)
         or (data.lstrip().startswith(b"{") and _is_ipynb(data))
     ):
         return None
@@ -1041,6 +1075,8 @@ def try_to_convert_to_markdown(
         content_type = extension
     else:
         content_type = _detect_content_type(data, key, verbose=verbose)
+        if content_type == "html" and extension in {*HTML_ALIASES} & {*converters}:
+            content_type = extension  # a converter of the caller's own
 
     if content_type == "unknown":
         _log("Could not detect content type. Trying common formats...")
