@@ -4,12 +4,8 @@ import time
 
 import pytest
 
-from dn.repair import (
-    fenced_code_chunks,
-    fix_empty_links,
-    fix_multiline_links,
-    repair_markdown,
-)
+from dn.repair import fenced_code_chunks
+from dn.repair import fix_empty_links, fix_multiline_links, repair_markdown
 
 
 @pytest.mark.parametrize(

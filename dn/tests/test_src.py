@@ -791,3 +791,12 @@ def test_html_text_takes_the_options_of_markdownify():
     assert html_text_to_markdown(page).startswith("# T")
     assert "===" not in html_text_to_markdown(page)
     assert html_text_to_markdown(page, heading_style="underlined").startswith("T\n=")
+
+
+def test_html_text_has_no_run_of_blank_lines_outside_code():
+    pytest.importorskip("markdownify")
+    from dn.src import html_text_to_markdown
+
+    page = "<p>a</p><p>x<br><br><br><br>y</p><pre>c\n\n\n\nd</pre>"
+    text, code = html_text_to_markdown(page).split("```")[:2]
+    assert "\n\n\n" not in text and "c\n\n\n\nd" in code
