@@ -798,7 +798,8 @@
         <span class="n">nb</span> <span class="o">=</span> <span class="n">nbformat</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">as_version</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
 
     <span class="c1"># Configure exporter with preprocessor</span>
-    <span class="n">exporter</span> <span class="o">=</span> <span class="n">MarkdownExporter</span><span class="p">()</span>
+    <span class="c1"># Templates come from nbconvert and Jupyter's folders, not from the current folder</span>
+    <span class="n">exporter</span> <span class="o">=</span> <span class="n">MarkdownExporter</span><span class="p">(</span><span class="n">extra_template_basedirs</span><span class="o">=</span><span class="p">[])</span>
 
     <span class="n">exporter</span><span class="o">.</span><span class="n">register_preprocessor</span><span class="p">(</span>
         <span class="n">TruncateOutputPreprocessor</span><span class="p">(</span><span class="n">output_processors</span><span class="p">,</span> <span class="n">include_outputs</span><span class="o">=</span><span class="n">include_outputs</span><span class="p">),</span>
@@ -1594,7 +1595,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=b4d262a5"></script>
+</div><script src="../../_static/documentation_options.js?v=1d9216c3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

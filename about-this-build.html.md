@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-22 21:45 UTC** from commit 294ae41 on branch main, for **dn 0.0.24** (from pyproject.toml).
+This documentation was built on **2026-12-23 03:17 UTC** from commit d5ee19a on branch main, for **dn 0.0.25** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 294ae4112b670635ec9be4d2323c9ebc618c5b8a |
+| Commit              | d5ee19a9194ec440aa9d695a006e048c4a24bb74 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/dn                                                                 |
-| Run          | 51177525888                                                                   |
+| Run          | 51235947066                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 294ae4112b670635ec9be4d2323c9ebc618c5b8a (in the history of the built commit) |
+| Event commit | d5ee19a9194ec440aa9d695a006e048c4a24bb74 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.24, the same as the documented version.
+Latest release: 0.0.25, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/dn && cd dn
-git checkout 294ae4112b670635ec9be4d2323c9ebc618c5b8a
+git checkout d5ee19a9194ec440aa9d695a006e048c4a24bb74
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
