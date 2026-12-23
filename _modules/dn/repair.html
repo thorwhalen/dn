@@ -267,6 +267,15 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 
+<span class="n">_IMAGE</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"!\[[^\]]*\]\([^)]*\)"</span>
+<span class="n">_IMAGE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">_IMAGE</span><span class="p">)</span>
+<span class="c1"># A link (or image) whose text holds no bracket except escaped ones and those of whole</span>
+<span class="c1"># images, so that the match cannot start at a link's bracket and end inside an image it</span>
+<span class="c1"># contains. (Runs of ordinary characters are matched whole, for speed and memory.)</span>
+<span class="n">_LINK_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">rf</span><span class="s2">"(?&lt;!</span><span class="se">\\</span><span class="s2">)\[([^\[\]!</span><span class="se">\\</span><span class="s2">]*(?:(?:</span><span class="si">{</span><span class="n">_IMAGE</span><span class="si">}</span><span class="s2">|!|</span><span class="se">\\</span><span class="s2">[\s\S])[^\[\]!</span><span class="se">\\</span><span class="s2">]*)*)\]\(([^)]+)\)"</span>
+<span class="p">)</span>
+
 
 <div class="viewcode-block" id="repair_markdown">
 <a class="viewcode-back" href="../../_autosummary/dn.repair.html#dn.repair.repair_markdown">[docs]</a>
@@ -277,7 +286,7 @@
 
 <span class="sd">    1. **Multi-line links**: ``[text with\\nnewlines](url)`` → single-line link</span>
 <span class="sd">       with description appended after an em-dash.</span>
-<span class="sd">    2. **Empty links**: ``[](url)`` → removed.</span>
+<span class="sd">    2. **Empty links**: ``[](url)`` → removed (images are kept, alt text or not).</span>
 
 <span class="sd">    This is useful as a post-processing step on any markdown, regardless of</span>
 <span class="sd">    how it was generated.</span>
@@ -331,10 +340,21 @@
 <span class="sd">    '[Hello](http://x.com) — World'</span>
 <span class="sd">    &gt;&gt;&gt; fix_multiline_links('[Single line](http://x.com)')</span>
 <span class="sd">    '[Single line](http://x.com)'</span>
+
+<span class="sd">    An image inside the link's text stays whole:</span>
+
+<span class="sd">    &gt;&gt;&gt; fix_multiline_links('[Hello\\n![](fig.png)](http://x.com)')</span>
+<span class="sd">    '[Hello](http://x.com) — ![](fig.png)'</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_collapse_link</span><span class="p">(</span><span class="n">match</span><span class="p">):</span>
-        <span class="n">full_text</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="c1"># A newline in an image's alt text is not a break between two lines of the link</span>
+        <span class="n">full_text</span> <span class="o">=</span> <span class="n">_IMAGE_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span>
+            <span class="k">lambda</span> <span class="n">m</span><span class="p">:</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)),</span>
+            <span class="k">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span>
+        <span class="p">)</span>
         <span class="n">url</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
         <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">full_text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
@@ -343,11 +363,9 @@
         <span class="n">desc</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2">](</span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2">) — </span><span class="si">{</span><span class="n">desc</span><span class="si">}</span><span class="s2">"</span>
 
-    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span>
-        <span class="sa">r</span><span class="s2">"\[([^\]]*\n[^\]]*)\]\(([^)]+)\)"</span><span class="p">,</span>
-        <span class="n">_collapse_link</span><span class="p">,</span>
-        <span class="n">md</span><span class="p">,</span>
-    <span class="p">)</span></div>
+    <span class="c1"># No link ends after the last ")": looking there takes quadratic time on "[a](b [a](b"</span>
+    <span class="n">end</span> <span class="o">=</span> <span class="n">md</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="s2">")"</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">_LINK_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="n">_collapse_link</span><span class="p">,</span> <span class="n">md</span><span class="p">[:</span><span class="n">end</span><span class="p">])</span> <span class="o">+</span> <span class="n">md</span><span class="p">[</span><span class="n">end</span><span class="p">:]</span></div>
 
 
 
@@ -362,8 +380,13 @@
 <span class="sd">    'before  after'</span>
 <span class="sd">    &gt;&gt;&gt; fix_empty_links('[real](http://x.com)')</span>
 <span class="sd">    '[real](http://x.com)'</span>
+
+<span class="sd">    An image without alt text is not an empty link:</span>
+
+<span class="sd">    &gt;&gt;&gt; fix_empty_links('![](fig.png) and [![](fig.png)](http://x.com)')</span>
+<span class="sd">    '![](fig.png) and [![](fig.png)](http://x.com)'</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\[\s*\]\([^)]+\)"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">md</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;!(?&lt;!</span><span class="se">\\</span><span class="s2">)!)\[\s*\]\([^)]+\)"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">md</span><span class="p">)</span></div>
 
 
 
@@ -564,7 +587,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=1d9216c3"></script>
+</div><script src="../../_static/documentation_options.js?v=3d238c28"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -1,4 +1,4 @@
-> built 2026-12-23 03:17 UTC from d5ee19a (main) · dn 0.0.25. Details: build_info.json
+> built 2026-12-23 11:05 UTC from 3906b01 (main) · dn 0.0.26. Details: build_info.json
 
 # index.html.md
 
@@ -1136,6 +1136,13 @@ Remove empty links like `[](url)`.
 '[real](http://x.com)'
 ```
 
+An image without alt text is not an empty link:
+
+```pycon
+>>> fix_empty_links('![](fig.png) and [![](fig.png)](http://x.com)')
+'![](fig.png) and [![](fig.png)](http://x.com)'
+```
+
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
@@ -1160,6 +1167,13 @@ Collapses `[title\ndescription](url)` into
 '[Hello](http://x.com) — World'
 >>> fix_multiline_links('[Single line](http://x.com)')
 '[Single line](http://x.com)'
+```
+
+An image inside the link’s text stays whole:
+
+```pycon
+>>> fix_multiline_links('[Hello\n![](fig.png)](http://x.com)')
+'[Hello](http://x.com) — ![](fig.png)'
 ```
 
 ### dn.repair.remove_hyperlink_crap(string)
@@ -1218,7 +1232,7 @@ Applies all available fixers in sequence:
 
 1. **Multi-line links**: `[text with\nnewlines](url)` → single-line link
    with description appended after an em-dash.
-2. **Empty links**: `[](url)` → removed.
+2. **Empty links**: `[](url)` → removed (images are kept, alt text or not).
 
 This is useful as a post-processing step on any markdown, regardless of
 how it was generated.
@@ -2031,7 +2045,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 03:17 UTC** from commit d5ee19a on branch main, for **dn 0.0.25** (from pyproject.toml).
+This documentation was built on **2026-12-23 11:05 UTC** from commit 3906b01 on branch main, for **dn 0.0.26** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2040,7 +2054,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d5ee19a9194ec440aa9d695a006e048c4a24bb74 |
+| Commit              | 3906b01f7aae1484ae1ed6318930270e8770c303 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2051,9 +2065,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/dn                                                                 |
-| Run          | 51235947066                                                                   |
+| Run          | 51316220221                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d5ee19a9194ec440aa9d695a006e048c4a24bb74 (in the history of the built commit) |
+| Event commit | 3906b01f7aae1484ae1ed6318930270e8770c303 (in the history of the built commit) |
 
 ## Tools
 
@@ -2078,13 +2092,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.25, the same as the documented version.
+Latest release: 0.0.26, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/dn && cd dn
-git checkout d5ee19a9194ec440aa9d695a006e048c4a24bb74
+git checkout 3906b01f7aae1484ae1ed6318930270e8770c303
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T03:17:51Z",
+  "built_at": "2026-12-23T11:05:26Z",
   "package": {
     "name": "dn",
-    "version": "0.0.25",
+    "version": "0.0.26",
     "display_name": "dn",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "d5ee19a9194ec440aa9d695a006e048c4a24bb74",
-    "short_commit": "d5ee19a",
+    "commit": "3906b01f7aae1484ae1ed6318930270e8770c303",
+    "short_commit": "3906b01",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/dn",
-    "commit_url": "https://github.com/thorwhalen/dn/commit/d5ee19a9194ec440aa9d695a006e048c4a24bb74",
+    "commit_url": "https://github.com/thorwhalen/dn/commit/3906b01f7aae1484ae1ed6318930270e8770c303",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/dn",
-    "sha": "d5ee19a9194ec440aa9d695a006e048c4a24bb74",
+    "sha": "3906b01f7aae1484ae1ed6318930270e8770c303",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51235947066",
-    "run_url": "https://github.com/thorwhalen/dn/actions/runs/51235947066",
+    "run_id": "51316220221",
+    "run_url": "https://github.com/thorwhalen/dn/actions/runs/51316220221",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.25",
+    "latest": "0.0.26",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/dn && cd dn\ngit checkout d5ee19a9194ec440aa9d695a006e048c4a24bb74\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/dn && cd dn\ngit checkout 3906b01f7aae1484ae1ed6318930270e8770c303\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

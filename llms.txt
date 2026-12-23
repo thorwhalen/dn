@@ -16,7 +16,7 @@
 - [dn.to](_autosummary/dn.to.html.md): Converting markdown to other formats
 - [dn.util](_autosummary/dn.util.html.md): General utilities for dn
 - [For AI agents](ai-agents.html.md): dn ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 03:17 UTC from commit d5ee19a on branch main, for dn 0.0....
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 11:05 UTC from commit 3906b01 on branch main, for dn 0.0....
 
 ## Optional
 

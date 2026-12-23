@@ -39,6 +39,13 @@ Remove empty links like `[](url)`.
 '[real](http://x.com)'
 ```
 
+An image without alt text is not an empty link:
+
+```pycon
+>>> fix_empty_links('![](fig.png) and [![](fig.png)](http://x.com)')
+'![](fig.png) and [![](fig.png)](http://x.com)'
+```
+
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
@@ -63,6 +70,13 @@ Collapses `[title\ndescription](url)` into
 '[Hello](http://x.com) — World'
 >>> fix_multiline_links('[Single line](http://x.com)')
 '[Single line](http://x.com)'
+```
+
+An image inside the link’s text stays whole:
+
+```pycon
+>>> fix_multiline_links('[Hello\n![](fig.png)](http://x.com)')
+'[Hello](http://x.com) — ![](fig.png)'
 ```
 
 ### dn.repair.remove_hyperlink_crap(string)
@@ -121,7 +135,7 @@ Applies all available fixers in sequence:
 
 1. **Multi-line links**: `[text with\nnewlines](url)` → single-line link
    with description appended after an em-dash.
-2. **Empty links**: `[](url)` → removed.
+2. **Empty links**: `[](url)` → removed (images are kept, alt text or not).
 
 This is useful as a post-processing step on any markdown, regardless of
 how it was generated.
