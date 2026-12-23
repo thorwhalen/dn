@@ -41,6 +41,7 @@ from dn.ebook import (
     register_ebook_converters,
     sniff_ebook_format,
 )
+from dn.repair import fenced_code_chunks
 from dn.ocr import (
     DFLT_MIN_CHARS_PER_PAGE,
     ocr_is_available,
@@ -317,10 +318,6 @@ HTML_TO_MARKDOWN_DEFAULTS = {
     "escape_asterisks": False,
 }
 
-# An opening (or closing) fence of a fenced code block, allowing markdown's
-# three spaces of leading indentation.
-_CODE_FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
-
 
 def _outside_code_fences(markdown: str) -> Iterable[tuple]:
     """Split *markdown* into ``(is_fenced_code, text)`` chunks.
@@ -331,22 +328,8 @@ def _outside_code_fences(markdown: str) -> Iterable[tuple]:
     >>> list(_outside_code_fences("a\\n```\\nb\\n```\\nc\\n"))
     [(False, 'a\\n'), (True, '```\\nb\\n```\\n'), (False, 'c\\n')]
     """
-    chunk: list = []
-    fence = ""
-    for line in markdown.splitlines(keepends=True):
-        match = _CODE_FENCE_RE.match(line)
-        if not fence:
-            if match:
-                yield False, "".join(chunk)
-                chunk, fence = [line], match.group(1)[0] * 3
-            else:
-                chunk.append(line)
-        else:
-            chunk.append(line)
-            if match and match.group(1)[0] * 3 == fence:
-                yield True, "".join(chunk)
-                chunk, fence = [], ""
-    yield bool(fence), "".join(chunk)
+    for is_code, text in fenced_code_chunks(markdown):
+        yield is_code is not False, text
 
 
 def _collapse_blank_runs(markdown: str) -> str:
@@ -370,6 +353,22 @@ def _collapse_blank_runs(markdown: str) -> str:
 with ignore_import_errors:
     from markdownify import MarkdownConverter  # pip install markdownify
 
+    class _MarkdownConverter(MarkdownConverter):
+        def convert_list(self, el, text, parent_tags):
+            """A nested list, apart from the text after it: markdownify joins the two."""
+            markdown = super().convert_list(el, text, parent_tags)
+            after = next((s for s in el.next_siblings if str(s).strip()), None)
+            if "li" in parent_tags and after and after.name not in ("ul", "ol"):
+                markdown += "\n\n"
+            return markdown
+
+        convert_ul = convert_ol = convert_list
+
+    def html_text_to_markdown(html: str, **markdownify_options) -> str:
+        """Convert HTML text to markdown; :func:`html_to_markdown` takes its bytes."""
+        options = {**HTML_TO_MARKDOWN_DEFAULTS, **markdownify_options}
+        return _collapse_blank_runs(_MarkdownConverter(**options).convert(html))
+
     def html_to_markdown(html_bytes: bytes, **markdownify_options) -> str:
         """Convert HTML to markdown.
 
@@ -381,11 +380,7 @@ with ignore_import_errors:
         """
         # Decode bytes to string
         html_str = html_bytes.decode("utf-8", errors="ignore")
-
-        converter = MarkdownConverter(
-            **{**HTML_TO_MARKDOWN_DEFAULTS, **markdownify_options}
-        )
-        return _collapse_blank_runs(converter.convert(html_str))
+        return html_text_to_markdown(html_str, **markdownify_options)
 
     dflt_converters["html"] = html_to_markdown
 

@@ -481,20 +481,19 @@ def ebooklib_to_markdown(
     try:
         import ebooklib  # pip install EbookLib
         from ebooklib import epub
-        from markdownify import MarkdownConverter  # pip install markdownify
+        import markdownify  # noqa: F401 - pip install markdownify
     except ImportError as e:
         raise EbookConversionError(
             "The 'ebooklib' backend needs ebooklib and markdownify. "
             + _install_hint("ebooklib")
         ) from e
 
-    from dn.src import HTML_TO_MARKDOWN_DEFAULTS, _collapse_blank_runs
+    from dn.src import html_text_to_markdown
 
     book = epub.read_epub(str(src))
-    converter = MarkdownConverter(**HTML_TO_MARKDOWN_DEFAULTS)
 
     chunks = (
-        _collapse_blank_runs(converter.convert(str(body_soup(item.get_content()))))
+        html_text_to_markdown(str(body_soup(item.get_content())))
         for item in book.get_items_of_type(ebooklib.ITEM_DOCUMENT)
     )
     return item_separator.join(chunk.strip() for chunk in chunks if chunk.strip())

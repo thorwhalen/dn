@@ -744,3 +744,59 @@ def test_a_converter_of_the_callers_own_for_another_name_of_html_is_used(name):
         own = {**table, name.lower(): lambda b: "OWN"}
         assert try_to_convert_to_markdown(page, f"a.{name}", converters=own) == "OWN"
         assert bytes_to_markdown(page, key=f"a.{name}", converters=own) == "OWN"
+
+
+@pytest.mark.parametrize("after", ["then run it", "<b>then</b> run it", "<p>then run it</p>"])
+def test_text_after_a_nested_list_starts_a_line_of_its_own(after):
+    pytest.importorskip("markdownify")
+    from dn.src import html_to_markdown
+
+    html = f"<ul><li>a<ol><li><pre>x\n\n\n\ny</pre></li></ol>{after}</li></ul>"
+    *block, blank, last = html_to_markdown(html.encode()).splitlines()
+    assert block[0] == "* a" and block[-1].strip() == "```"
+    assert blank == "" and last.replace("*", "") == "  then run it"
+    assert block[2:5] == ["     x", "", ""]  # blank lines in a code block are kept
+
+
+def test_nested_lists_that_follow_one_another_stay_together():
+    pytest.importorskip("markdownify")
+    from dn.src import html_to_markdown
+
+    html = b"<ul><li>a<ul><li>b</li></ul>\n<ol><li>c</li></ol></li><li>d</li></ul>"
+    assert "\n\n" not in html_to_markdown(html).strip()
+
+
+def test_text_after_a_nested_bulleted_list_starts_a_line_of_its_own():
+    pytest.importorskip("markdownify")
+    from dn.src import html_to_markdown
+
+    html = b"<ol><li>a<ul><li><pre>x</pre></li></ul>then run it</li></ol>"
+    *_, fence, blank, last = html_to_markdown(html).splitlines()
+    assert (fence.strip(), blank, last.strip()) == ("```", "", "then run it")
+
+
+def test_blank_lines_in_a_block_that_is_never_closed_are_kept():
+    pytest.importorskip("markdownify")
+    from dn.src import html_text_to_markdown
+
+    page = "<p>a</p><p>~~~</p><p>b</p><pre>x\n\n\n\ny</pre>"
+    assert "x\n\n\n\ny" in html_text_to_markdown(page)
+
+
+def test_html_text_takes_the_options_of_markdownify():
+    pytest.importorskip("markdownify")
+    from dn.src import html_text_to_markdown
+
+    page = "<h1>T</h1><p>a</p>"
+    assert html_text_to_markdown(page).startswith("# T")
+    assert "===" not in html_text_to_markdown(page)
+    assert html_text_to_markdown(page, heading_style="underlined").startswith("T\n=")
+
+
+def test_html_text_has_no_run_of_blank_lines_outside_code():
+    pytest.importorskip("markdownify")
+    from dn.src import html_text_to_markdown
+
+    page = "<p>a</p><p>x<br><br><br><br>y</p><pre>c\n\n\n\nd</pre>"
+    text, code = html_text_to_markdown(page).split("```")[:2]
+    assert "\n\n\n" not in text and "c\n\n\n\nd" in code

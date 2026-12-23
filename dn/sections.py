@@ -670,19 +670,15 @@ def ebook_sections(
         from ebooklib import epub
 
         from dn.ebook import body_soup
+
+        if to_markdown is None:
+            import markdownify  # noqa: F401 - what html_text_to_markdown needs
     except ImportError as e:
         raise ImportError(
             "ebook_sections needs the 'ebook' extra: EbookLib and markdownify (which brings bs4)."
         ) from e
     if to_markdown is None:
-        from markdownify import MarkdownConverter
-
-        from dn.src import HTML_TO_MARKDOWN_DEFAULTS, _collapse_blank_runs
-
-        converter = MarkdownConverter(**HTML_TO_MARKDOWN_DEFAULTS)
-
-        def to_markdown(html):
-            return _collapse_blank_runs(converter.convert(html))
+        from dn.src import html_text_to_markdown as to_markdown
 
     if isinstance(ebook, bytes):
         ebook = io.BytesIO(ebook)

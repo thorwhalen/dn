@@ -16,7 +16,7 @@ Individual fixers can be used standalone or composed.
 import re
 from collections import Counter
 from functools import partial
-from typing import Callable
+from typing import Callable, Iterator, Optional
 
 _IMAGE = r"!\[[^\]]*\]\([^)]*\)"
 _IMAGE_RE = re.compile(_IMAGE)
@@ -29,10 +29,59 @@ _LINK_RE = re.compile(
 )
 _LINE_RE = re.compile(r"[^\n]*\n|[^\n]+")
 _EMPTY_LINK_RE = re.compile(r"(?<!(?<!\\)!)\[\s*\]\([^)]+\)")
-# An opening fence, maybe on the first line of a list's item
+# An opening fence, maybe on the first line of a list's item, itself maybe a task's
 _FENCE_RE = re.compile(
-    r"( {0,3}(?:(?:[-*+]|\d{1,9}[.)]) {1,4})*)(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$"
+    r"( {0,3})(?:((?:(?:[-*+]|\d{1,9}[.)])(?: {1,4}|\t))+)((?:\[[ xX]\] {1,4})?))?"
+    r"(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$"
 )
+
+
+def _width(indent: str) -> int:
+    """The columns ``indent`` takes, a tab going to the next multiple of four."""
+    return len(indent.expandtabs(4))
+
+
+def fenced_code_chunks(md: str) -> Iterator[tuple[Optional[bool], str]]:
+    """Split ``md`` into ``(is_code, text)`` chunks: the fenced code blocks, and the rest.
+
+    ``is_code`` is ``None`` for a last chunk whose fence is never closed: the caller says
+    whether that is code. A block that starts a list's item ends with the item, so that
+    code which is not indented as the item is comes out as text (CommonMark says so too).
+
+    >>> list(fenced_code_chunks("a\\n```\\nb\\n```\\nc"))
+    [(False, 'a\\n'), (True, '```\\nb\\n```\\n'), (False, 'c')]
+    >>> list(fenced_code_chunks("- ```\\n  b\\nc\\n```\\nd"))
+    [(True, '- ```\\n  b\\n'), (False, 'c\\n'), (None, '```\\nd')]
+    """
+    chunk, fence = [], ""
+    margin = most = 0  # of an item's lines, and of its closing fence
+    for line in _LINE_RE.findall(md):
+        if fence:
+            mark = line.strip()
+            indent = _width(line[: len(line) - len(line.lstrip(" \t"))])
+            # A closing fence behind a tab closes, whatever the column: an open block
+            # would leave the code after it to the fixers.
+            spaces = len(line) - len(line.lstrip(" "))
+            if mark.startswith(fence) and not mark.strip(fence[0]) and spaces <= most:
+                yield True, "".join([*chunk, line])
+                chunk, fence = [], ""
+                continue
+            if not mark or indent >= margin:
+                chunk.append(line)
+                continue
+            yield True, "".join(chunk)  # the item ends, and its block with it
+            chunk, fence = [], ""
+        if opens := _FENCE_RE.match(line.rstrip("\r\n")):
+            if chunk:
+                yield False, "".join(chunk)
+            indent, item, checkbox, *fences = opens.groups()
+            chunk, fence = [], next(filter(None, fences))
+            # in a list, the closing fence is indented as the item is
+            margin = _width(indent + item) if item else 0
+            most = 3 + (_width(indent + item + checkbox) if item else 0)
+        chunk.append(line)
+    if chunk:
+        yield (None if fence else False), "".join(chunk)
 
 
 def _outside_fenced_code(fix: Callable[[str], str], md: str) -> str:
@@ -44,26 +93,14 @@ def _outside_fenced_code(fix: Callable[[str], str], md: str) -> str:
     >>> _outside_fenced_code(str.upper, "a\\n```\\nb\\n```\\nc")
     'A\\n```\\nb\\n```\\nC'
     """
-    if "```" not in md and "~~~" not in md:
-        return fix(md)
-    chunks, text, code = [], [], []
-    fence, margin = "", 0
-    for line in _LINE_RE.findall(md):
-        if fence:
-            code.append(line)
-            mark = line.strip()
-            is_indented = len(line) - len(line.lstrip(" ")) > margin + 3
-            if mark.startswith(fence) and not mark.strip(fence[0]) and not is_indented:
-                chunks += [fix("".join(text)), "".join(code)]
-                text, code, fence = [], [], ""
-        elif opens := _FENCE_RE.match(line.rstrip("\r\n")):
-            before, *fences = opens.groups()
-            code, fence = [line], next(filter(None, fences))
-            # in a list, the closing fence is indented as the item is
-            margin = len(before) if before.strip() else 0
+    chunks, text = [], ""
+    for is_code, chunk in fenced_code_chunks(md):
+        if is_code:
+            chunks += [fix(text), chunk]
+            text = ""
         else:
-            text.append(line)
-    return "".join([*chunks, fix("".join(text + code))])
+            text += chunk
+    return "".join([*chunks, fix(text)])
 
 
 def repair_markdown(md: str) -> str:

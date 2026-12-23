@@ -4,6 +4,7 @@ import time
 
 import pytest
 
+from dn.repair import fenced_code_chunks
 from dn.repair import fix_empty_links, fix_multiline_links, repair_markdown
 
 
@@ -156,3 +157,48 @@ def test_a_code_block_that_starts_a_list_item_is_one(marker):
 def test_a_link_around_a_code_block_is_left_as_it_is():
     card = "[Title\n\n```\ncode\n```\n\nmore](http://x.com)"
     assert repair_markdown(card) == card
+
+
+def test_a_block_never_closed_ends_with_its_list_item():
+    item = f"- ```\n  {BROKEN.strip().replace(chr(10), chr(10) + '  ')}\n\n"
+    plain = f"x\n\n```\n{BROKEN}```\n"
+    assert repair_markdown(item + BROKEN + plain) == item + FIXED + plain
+
+
+def test_a_fence_with_a_language_after_an_open_item_starts_a_block_of_its_own():
+    blocks = f"- ```\n  a\n```py\n{BROKEN}```\n"
+    assert repair_markdown(blocks + BROKEN) == blocks + FIXED
+
+
+@pytest.mark.parametrize("marker", ["-\t", "1.\t", "-\t-\t", "- [ ] ", "* [x] ", "1. [X] "])
+@pytest.mark.parametrize("indent", ["marker", "item", "tab"])
+def test_a_tab_or_a_checkbox_before_the_fence(marker, indent):
+    item = marker.split("[")[0]
+    width = len((marker if indent == "marker" else item).expandtabs(4))
+    margin = "\t" * -(-width // 4) if indent == "tab" else " " * width
+    block = f"{marker}```\n{margin}[a\n{margin}b](u)\n{margin}```\n"
+    assert repair_markdown(block + BROKEN) == block + FIXED
+
+
+def test_a_checkbox_outside_a_list_opens_no_block():
+    stray = "[ ] ```\n"
+    assert repair_markdown(stray + BROKEN + "```\n") == stray + FIXED + "```\n"
+
+
+@pytest.mark.parametrize("item", ["", "1. run\n\n   "])
+def test_a_closing_fence_behind_a_tab_leaves_the_code_as_it_is(item):
+    block = f"{item}```\n{BROKEN}\t```\n"
+    assert repair_markdown(block) == block
+
+
+@pytest.mark.parametrize("marker, most", [("", 3), ("- ", 5), ("- [ ] ", 9)])
+def test_a_closing_fence_is_indented_as_its_item_or_three_more(marker, most):
+    code = " " * (2 if marker else 0) + "a\n"
+    for spaces, closed in ((most, True), (most + 1, None)):
+        block = f"{marker}```\n{code}{' ' * spaces}```\n"
+        assert list(fenced_code_chunks(block)) == [(closed, block)], spaces
+
+
+def test_a_blank_line_does_not_end_the_block_of_an_item():
+    block = f"- ```\n  a\n\n  {BROKEN.strip().replace(chr(10), chr(10) + '  ')}\n  ```\n"
+    assert repair_markdown(block) == block
