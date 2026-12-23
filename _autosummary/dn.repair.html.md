@@ -137,6 +137,8 @@ Applies all available fixers in sequence:
    with description appended after an em-dash.
 2. **Empty links**: `[](url)` → removed (images are kept, alt text or not).
 
+Fenced code blocks are left as they are.
+
 This is useful as a post-processing step on any markdown, regardless of
 how it was generated.
 

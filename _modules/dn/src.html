@@ -660,14 +660,31 @@
 <span class="c1"># and escape are allowed: logs and terminal captures have them).</span>
 <span class="n">_NOT_TEXT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"[\x00-\x07\x0b\x0e-\x1a\x1c-\x1f]"</span><span class="p">)</span>
 <span class="n">_MARKUP_START_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"(?:\xef\xbb\xbf)?\s*&lt;[a-zA-Z!?/]"</span><span class="p">)</span>
-<span class="c1"># A whole HTML page: its first tag, after any spaces, XML declarations and comments</span>
-<span class="n">_HTML_PAGE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-    <span class="sa">rb</span><span class="s2">"(?:\xef\xbb\xbf)?(?:\s|&lt;\?(?:(?!\?&gt;).)*\?&gt;|&lt;!--(?:(?!--&gt;).)*--&gt;)*"</span>
-    <span class="sa">rb</span><span class="s2">"&lt;(?:!doctype\s+html|html)(?=[\s&gt;])"</span><span class="p">,</span>
-    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span> <span class="o">|</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="n">_PDF_HEADER_LINE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"[\r\n]%PDF-"</span><span class="p">)</span>
+<span class="n">_SPACES_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"\s*"</span><span class="p">)</span>
+<span class="n">_HTML_FIRST_TAG_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"&lt;(?:!doctype\s+html|html)(?=[\s&gt;])"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>
+<span class="c1"># What may come before that tag: an XML declaration, a comment</span>
+<span class="n">_ENDS_OF_PROLOGUE</span> <span class="o">=</span> <span class="p">{</span><span class="sa">b</span><span class="s2">"&lt;?"</span><span class="p">:</span> <span class="sa">b</span><span class="s2">"?&gt;"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"&lt;!--"</span><span class="p">:</span> <span class="sa">b</span><span class="s2">"--&gt;"</span><span class="p">}</span>
+<span class="n">_PDF_HEADER_LINE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"(?:\A(?:\xef\xbb\xbf)?\s*|[\r\n])%PDF-"</span><span class="p">)</span>
 <span class="n">_PDF_OBJECT_LINE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"[\r\n]\d+ \d+ obj\b"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_html_page</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether *data* is a whole HTML page: its first tag says so.</span>
+
+<span class="sd">    &gt;&gt;&gt; _is_html_page(b"&lt;!-- a page --&gt; &lt;html&gt;"), _is_html_page(b"&lt;!-- &lt;html&gt; --&gt;")</span>
+<span class="sd">    (True, False)</span>
+<span class="sd">    """</span>
+    <span class="n">pos</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">codecs</span><span class="o">.</span><span class="n">BOM_UTF8</span><span class="p">)</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">codecs</span><span class="o">.</span><span class="n">BOM_UTF8</span><span class="p">)</span> <span class="k">else</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">pos</span> <span class="o">=</span> <span class="n">_SPACES_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">_ENDS_OF_PROLOGUE</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">pos</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">start</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_HTML_FIRST_TAG_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">pos</span><span class="p">))</span>
+        <span class="n">end</span> <span class="o">=</span> <span class="n">_ENDS_OF_PROLOGUE</span><span class="p">[</span><span class="n">start</span><span class="p">]</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="n">pos</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">start</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">found</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">pos</span> <span class="o">=</span> <span class="n">found</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_decode_invalid_utf8</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -718,14 +735,31 @@
 <span class="w">    </span><span class="sd">"""Whether *data* is surely not plain text."""</span>
     <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">_WIDE_BOMS</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">False</span>
-    <span class="c1"># A PDF may have a few bytes before its header</span>
+    <span class="k">return</span> <span class="n">_is_pdf</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="ow">or</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x00</span><span class="s2">"</span> <span class="ow">in</span> <span class="n">data</span> <span class="ow">or</span> <span class="n">_is_wrapped_pdf</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_wrapped_pdf</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether *data* is a PDF with other bytes before its header, and not a text quoting one.</span>
+
+<span class="sd">    What was sent along with a PDF (a multipart boundary, a warning of the server) may also</span>
+<span class="sd">    follow it: then only blank space before the header, or bytes that are no UTF-8, tell.</span>
+<span class="sd">    """</span>
+    <span class="n">header</span> <span class="o">=</span> <span class="n">_PDF_HEADER_LINE_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="mi">1024</span><span class="p">])</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">header</span> <span class="ow">and</span> <span class="n">_PDF_OBJECT_LINE_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="ow">and</span> <span class="sa">b</span><span class="s2">"</span><span class="si">%%</span><span class="s2">EOF"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
     <span class="k">return</span> <span class="p">(</span>
-        <span class="n">_is_pdf</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x00</span><span class="s2">"</span> <span class="ow">in</span> <span class="n">data</span>
-        <span class="ow">or</span> <span class="nb">bool</span><span class="p">(</span>
-            <span class="n">_PDF_HEADER_LINE_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="mi">1024</span><span class="p">])</span> <span class="ow">and</span> <span class="n">_PDF_OBJECT_LINE_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-        <span class="p">)</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="sa">b</span><span class="s2">"</span><span class="si">%%</span><span class="s2">EOF"</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="nb">bool</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"(?:\xef\xbb\xbf)?\s*%PDF-"</span><span class="p">,</span> <span class="n">data</span><span class="p">))</span>
+        <span class="ow">or</span> <span class="ow">not</span> <span class="n">_is_utf8</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
     <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_utf8</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">UnicodeDecodeError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="kc">True</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_looks_like_plain_text</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -752,7 +786,7 @@
         <span class="k">return</span> <span class="n">converters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"html"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">converter</span> <span class="ow">is</span> <span class="n">plain_text_to_markdown</span> <span class="ow">and</span> <span class="p">(</span>
         <span class="n">_is_binary</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="n">_HTML_PAGE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="n">_is_html_page</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
         <span class="ow">or</span> <span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">b</span><span class="s2">"{"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_is_ipynb</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
     <span class="p">):</span>
         <span class="k">return</span> <span class="kc">None</span>
@@ -1308,6 +1342,8 @@
         <span class="n">content_type</span> <span class="o">=</span> <span class="n">extension</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">content_type</span> <span class="o">=</span> <span class="n">_detect_content_type</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">content_type</span> <span class="o">==</span> <span class="s2">"html"</span> <span class="ow">and</span> <span class="n">extension</span> <span class="ow">in</span> <span class="p">{</span><span class="o">*</span><span class="n">HTML_ALIASES</span><span class="p">}</span> <span class="o">&amp;</span> <span class="p">{</span><span class="o">*</span><span class="n">converters</span><span class="p">}:</span>
+            <span class="n">content_type</span> <span class="o">=</span> <span class="n">extension</span>  <span class="c1"># a converter of the caller's own</span>
 
     <span class="k">if</span> <span class="n">content_type</span> <span class="o">==</span> <span class="s2">"unknown"</span><span class="p">:</span>
         <span class="n">_log</span><span class="p">(</span><span class="s2">"Could not detect content type. Trying common formats..."</span><span class="p">)</span>
@@ -1752,7 +1788,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=9463f84e"></script>
+</div><script src="../../_static/documentation_options.js?v=36140909"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
