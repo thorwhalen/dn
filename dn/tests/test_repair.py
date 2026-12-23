@@ -143,3 +143,16 @@ def test_empty_links_and_fences_never_closed_take_little_time(unit):
     start = time.perf_counter()
     repair_markdown("[](y) " + unit * 40_000)  # seconds when quadratic
     assert time.perf_counter() - start < 2
+
+
+@pytest.mark.parametrize("marker", ["- ", "* ", "1. ", "10. ", "- 1. ", "-   "])
+def test_a_code_block_that_starts_a_list_item_is_one(marker):
+    block = f"{marker}```\n{' ' * len(marker)}[a\n"
+    block += f"{' ' * len(marker)}b](u)\n{' ' * len(marker)}```\n\n"
+    plain = f"x\n\n```\n{BROKEN}```\n"
+    assert repair_markdown(block + BROKEN + plain) == block + FIXED + plain
+
+
+def test_a_link_around_a_code_block_is_left_as_it_is():
+    card = "[Title\n\n```\ncode\n```\n\nmore](http://x.com)"
+    assert repair_markdown(card) == card

@@ -29,7 +29,10 @@ _LINK_RE = re.compile(
 )
 _LINE_RE = re.compile(r"[^\n]*\n|[^\n]+")
 _EMPTY_LINK_RE = re.compile(r"(?<!(?<!\\)!)\[\s*\]\([^)]+\)")
-_FENCE_RE = re.compile(r" {0,3}(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$")
+# An opening fence, maybe on the first line of a list's item
+_FENCE_RE = re.compile(
+    r"( {0,3}(?:(?:[-*+]|\d{1,9}[.)]) {1,4})*)(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$"
+)
 
 
 def _outside_fenced_code(fix: Callable[[str], str], md: str) -> str:
@@ -43,17 +46,23 @@ def _outside_fenced_code(fix: Callable[[str], str], md: str) -> str:
     """
     if "```" not in md and "~~~" not in md:
         return fix(md)
-    chunks, text, code, fence = [], [], [], ""
+    chunks, text, code = [], [], []
+    fence, margin = "", 0
     for line in _LINE_RE.findall(md):
         if fence:
             code.append(line)
             mark = line.strip()
-            is_indented = line.startswith("    ")
+            is_indented = len(line) - len(line.lstrip(" ")) > margin + 3
             if mark.startswith(fence) and not mark.strip(fence[0]) and not is_indented:
                 chunks += [fix("".join(text)), "".join(code)]
                 text, code, fence = [], [], ""
         elif opens := _FENCE_RE.match(line.rstrip("\r\n")):
-            code, fence = [line], opens.group(1) or opens.group(2)
+            before, *fences = opens.groups()
+            code, fence, margin = [line], next(filter(None, fences)), 0
+            if (
+                before.strip()
+            ):  # in a list, the closing fence is indented as the item is
+                margin = len(before)
         else:
             text.append(line)
     return "".join([*chunks, fix("".join(text + code))])

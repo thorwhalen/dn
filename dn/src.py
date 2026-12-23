@@ -416,7 +416,6 @@ _HTML_FIRST_TAG_RE = re.compile(rb"<(?:!doctype\s+html|html)(?=[\s>])", re.IGNOR
 _ENDS_OF_PROLOGUE = {b"<?": b"?>", b"<!--": b"-->"}
 _PDF_HEADER_LINE_RE = re.compile(rb"(?:\A(?:\xef\xbb\xbf)?\s*|[\r\n])%PDF-")
 _PDF_OBJECT_LINE_RE = re.compile(rb"[\r\n]\d+ \d+ obj\b")
-_PDF_END_LINE_RE = re.compile(rb"[\r\n](?:startxref|%%EOF)")
 
 
 def _is_html_page(data: bytes) -> bool:
@@ -483,14 +482,14 @@ def _is_binary(data: bytes) -> bool:
     """Whether *data* is surely not plain text."""
     if data.startswith(_WIDE_BOMS):
         return False
-    # A PDF may have a few bytes before its header; a text may quote parts of one
+    # A PDF may have a few bytes before its header; a text may quote one
     return (
         _is_pdf(data)
         or b"\x00" in data
         or bool(
             _PDF_HEADER_LINE_RE.search(data[:1024])
             and _PDF_OBJECT_LINE_RE.search(data)
-            and _PDF_END_LINE_RE.search(data)
+            and data.rstrip().endswith(b"%%EOF")
         )
     )
 

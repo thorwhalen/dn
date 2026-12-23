@@ -698,10 +698,12 @@ def test_a_pdf_of_printable_characters_is_read_as_a_pdf(before, key):
     assert "Kites" in md and "endobj" not in md
 
 
-def test_a_page_that_quotes_the_start_of_a_pdf_is_text():
-    text = "# The format\n\n```\n%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n```\n"
-    for key in ("a.md", None):
-        assert bytes_to_markdown(text.encode(), key=key) == text
+def test_a_page_that_quotes_a_pdf_is_text():
+    whole = _ascii_pdf().decode()
+    for quoted in (whole, whole[: whole.index("2 0 obj")]):
+        text = f"# The format\n\n```\n{quoted}```\n"
+        for key in ("a.md", None):
+            assert bytes_to_markdown(text.encode(), key=key) == text
 
 
 def test_a_long_first_comment_takes_little_memory():
