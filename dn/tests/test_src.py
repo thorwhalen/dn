@@ -417,6 +417,18 @@ def test_notebook_outputs_can_be_omitted(tmp_path):
     assert "OUTPUT-TEXT" not in md and "print('hi')" in md and "# Title" in md
 
 
+def test_notebook_templates_do_not_come_from_the_current_folder(tmp_path, monkeypatch):
+    pytest.importorskip("nbconvert")
+    from dn.src import notebook_to_markdown
+
+    path = _notebook(tmp_path)
+    expected = notebook_to_markdown(str(path))
+    (tmp_path / "markdown").mkdir()
+    (tmp_path / "markdown" / "index.md.j2").write_text("local template")
+    monkeypatch.chdir(tmp_path)
+    assert notebook_to_markdown(str(path)) == expected
+
+
 def test_strip_notebook_outputs_writes_a_copy_and_never_the_source(tmp_path):
     nbformat = pytest.importorskip("nbformat")
     from dn.src import strip_notebook_outputs

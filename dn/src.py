@@ -540,7 +540,8 @@ def notebook_to_markdown(
         nb = nbformat.read(f, as_version=4)
 
     # Configure exporter with preprocessor
-    exporter = MarkdownExporter()
+    # Templates come from nbconvert and Jupyter's folders, not from the current folder
+    exporter = MarkdownExporter(extra_template_basedirs=[])
 
     exporter.register_preprocessor(
         TruncateOutputPreprocessor(output_processors, include_outputs=include_outputs),
