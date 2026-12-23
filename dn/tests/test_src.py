@@ -510,3 +510,101 @@ def test_strip_notebook_outputs_refuses_a_symlink_or_hard_link_to_the_source(tmp
         with pytest.raises(ValueError):
             strip_notebook_outputs(str(path), str(alias))
     assert "OUTPUT-TEXT" in path.read_text()
+
+
+# --- plain text is decoded, not read as HTML ------------------------------------------
+
+PLAIN = "# Title\n\nUse `List<int>` or <br> here.\n\n\n    indented = code\n\n- a\n  - b\n"
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        dict(key="notes.md"),
+        dict(key="NOTES.TXT"),
+        dict(key="notes.markdown"),
+        dict(input_format="md"),
+        dict(input_format="txt"),
+        dict(key="script.py"),  # no converter is registered for it
+        dict(key="README"),
+        dict(),
+    ],
+)
+def test_plain_text_is_returned_as_it_is(kwargs):
+    assert bytes_to_markdown(PLAIN.encode(), **kwargs) == PLAIN
+
+
+def test_markdown_that_quotes_html_is_still_markdown():
+    text = "# A page\n\n```\n<html>\n  <body>\n```\n"
+    assert bytes_to_markdown(text.encode(), key="page.md") == text
+    from dn.src import try_to_convert_to_markdown
+
+    assert try_to_convert_to_markdown(text.encode(), key="page.md") == text
+    assert try_to_convert_to_markdown(PLAIN.encode()) == PLAIN
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16", "cp1252"])
+def test_plain_text_encodings_and_line_ends(encoding):
+    data = "caf\u00e9 \u201cquoted\u201d\r\n\r\nend\r\n".encode(encoding)
+    expected = "caf\u00e9 \u201cquoted\u201d\n\nend\n"
+    assert bytes_to_markdown(data, key="a.txt") == expected
+    assert bytes_to_markdown(data) == expected
+
+
+def test_a_binary_document_named_txt_is_converted_by_its_content():
+    src_files = Files(test_data_dir)
+    for name, text in {"test.pdf": "Page 1", "test.docx": "This is Heading 1"}.items():
+        assert text in bytes_to_markdown(src_files[name], key="misnamed.txt")
+        assert text in bytes_to_markdown(src_files[name], "txt")
+
+
+def test_html_of_unknown_name_is_still_converted():
+    for html in (b"<p>one <b>two</b></p>", b"\n<!-- c --><h1>T</h1>"):
+        assert "<" not in bytes_to_markdown(html)
+
+
+def test_plain_text_record_and_custom_converters():
+    from dn.src import extract_with_record
+
+    _, rec = extract_with_record(PLAIN.encode(), key="a.md")
+    assert (rec.converter, rec.supported) == ("plain_text_to_markdown", True)
+    # a caller's own table decides alone: its "txt" is not used for other names
+    own = {"txt": lambda b: "OWN"}
+    assert bytes_to_markdown(b"hi", key="a.txt", converters=own) == "OWN"
+    assert bytes_to_markdown(b"hi", key="a.log", converters=own) == "hi"
+
+
+# --- slides: tables and groups --------------------------------------------------------
+
+
+def test_pptx_tables_and_groups_are_read(tmp_path):
+    pptx = pytest.importorskip("pptx")
+    from pptx.util import Inches
+
+    box = (Inches(1), Inches(1), Inches(2), Inches(1))
+    prs = pptx.Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[5])
+    slide.shapes.title.text = "Kites"
+    table = slide.shapes.add_table(3, 2, *box).table
+    cells = [["Kind", "Speed"], ["Delta | wide", "fast\nin wind"], ["All", "hidden"]]
+    for r, row in enumerate(cells):
+        for c, text in enumerate(row):
+            table.cell(r, c).text = text
+    table.cell(2, 1).text = ""
+    table.cell(2, 0).merge(table.cell(2, 1))
+    group = slide.shapes.add_group_shape()
+    group.shapes.add_textbox(*box).text_frame.text = "In a group"
+    inner = group.shapes.add_group_shape()
+    inner.shapes.add_textbox(*box).text_frame.text = "In a nested group"
+    slide.shapes.add_textbox(*box).text_frame.text = "After"
+    path = tmp_path / "deck.pptx"
+    prs.save(path)
+
+    md = bytes_to_markdown(path.read_bytes(), "pptx")
+    expected_table = (
+        "\n\n| Kind | Speed |\n| --- | --- |\n"
+        "| Delta \\| wide | fast in wind |\n| All |  |\n\n"
+    )
+    assert expected_table in md
+    parts = ["Kites", "| Kind", "In a group", "In a nested group", "After"]
+    assert [md.index(p) for p in parts] == sorted(md.index(p) for p in parts)

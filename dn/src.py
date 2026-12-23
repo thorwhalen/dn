@@ -11,6 +11,7 @@ to markdown format. It includes:
 # Note: This module is also vendored in dn package
 # TODO: Keep in sync and centralize when makes sense
 
+import codecs
 import json
 import re
 from functools import partial
@@ -244,6 +245,31 @@ with ignore_import_errors:
 with ignore_import_errors:
     import pptx  # pip install python-pptx
 
+    def _pptx_table_to_markdown(table) -> str:
+        """A slide's table as a markdown table, its first row as the header."""
+
+        def _cell_text(cell) -> str:
+            text = "" if cell.is_spanned else cell.text  # merged into another cell
+            return " ".join(text.split()).replace("|", "\\|")
+
+        rows = [[_cell_text(cell) for cell in row.cells] for row in table.rows]
+        if not rows:
+            return ""
+        header, *body = rows
+        rows = [header, ["---"] * len(header), *body]
+        return "\n".join(f"| {' | '.join(row)} |" for row in rows)
+
+    def _pptx_shape_texts(shapes) -> Iterable[str]:
+        """The text of each shape, tables and the shapes inside groups included."""
+        for shape in shapes:
+            if hasattr(shape, "shapes"):  # a group
+                yield from _pptx_shape_texts(shape.shapes)
+            elif getattr(shape, "has_table", False):
+                # blank lines around it, or the table does not render as one
+                yield f"\n{_pptx_table_to_markdown(shape.table)}\n"
+            elif hasattr(shape, "text"):
+                yield shape.text
+
     def pptx_to_markdown(
         pptx_bytes: bytes,
         *,
@@ -251,6 +277,8 @@ with ignore_import_errors:
         include_notes: bool = True,
     ) -> str:
         """Convert PowerPoint to markdown: ``### Slide N``, its shapes' text, its notes.
+
+        Tables become markdown tables, and grouped shapes are read like any other.
 
         The speaker notes of a slide that has some follow its text under a ``Notes:``
         line; ``include_notes=False`` leaves them out.
@@ -262,9 +290,7 @@ with ignore_import_errors:
             slide_text = [f"{md_inner_file_header} Slide {i}\n"]
 
             # Extract text from various elements
-            for shape in slide.shapes:
-                if hasattr(shape, "text"):
-                    slide_text.append(shape.text)
+            slide_text.extend(_pptx_shape_texts(slide.shapes))
 
             if include_notes and slide.has_notes_slide:
                 frame = slide.notes_slide.notes_text_frame
@@ -362,6 +388,85 @@ with ignore_import_errors:
         return _collapse_blank_runs(converter.convert(html_str))
 
     dflt_converters["html"] = html_to_markdown
+
+
+# Plain text (markdown included)
+
+#: Formats whose text is already the markdown: it is decoded and otherwise left alone.
+PLAIN_TEXT_FORMATS = ("md", "markdown", "txt", "text")
+
+_UTF16_BOMS = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+# Control characters that text files do not hold (tab, newlines, form feed, backspace
+# and escape are allowed: logs and terminal captures have them).
+_NOT_TEXT_RE = re.compile(rb"[\x00-\x07\x0b\x0e-\x1a\x1c-\x1f]")
+_MARKUP_START_RE = re.compile(rb"(?:\xef\xbb\xbf)?\s*<[a-zA-Z!?/]")
+
+
+def plain_text_to_markdown(text_bytes: bytes) -> str:
+    r"""Decode plain text, keeping its blank lines, indentation and angle brackets.
+
+    UTF-8, or UTF-16 with a byte order mark, else Windows-1252. Line ends become
+    ``\n``, as when Python reads a text file.
+
+    >>> plain_text_to_markdown(b"# T\r\n\r\n    x = List<int>\r\n")
+    '# T\n\n    x = List<int>\n'
+    """
+    if text_bytes.startswith(_UTF16_BOMS):
+        text = text_bytes.decode("utf-16", errors="replace")
+    else:
+        for encoding in ("utf-8-sig", "cp1252", "latin-1"):  # latin-1 takes any byte
+            with contextlib.suppress(UnicodeDecodeError):
+                text = text_bytes.decode(encoding)
+                break
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+for _format in PLAIN_TEXT_FORMATS:
+    dflt_converters[_format] = plain_text_to_markdown
+
+
+def _is_binary(data: bytes) -> bool:
+    """Whether *data* is surely not plain text, whatever the file's name says."""
+    if data.startswith(_UTF16_BOMS):
+        return False
+    return data.startswith(b"%PDF-") or b"\x00" in data
+
+
+def _looks_like_plain_text(data: bytes) -> bool:
+    """Whether *data*, of unknown format, is text and not markup.
+
+    >>> _looks_like_plain_text(b"a < b"), _looks_like_plain_text(b"<p>a</p>")
+    (True, False)
+    """
+    if data.startswith(_UTF16_BOMS):
+        return True
+    return not (
+        _is_binary(data) or _NOT_TEXT_RE.search(data) or _MARKUP_START_RE.match(data)
+    )
+
+
+def _converter_for(input_format: str, data: bytes, converters: Mapping):
+    """The converter registered for *input_format*, or None.
+
+    None too when the format is plain text and *data* is binary (a PDF saved as
+    ``.txt``), so that the content decides.
+    """
+    converter = converters.get(input_format)
+    if converter is plain_text_to_markdown and _is_binary(data):
+        return None
+    return converter
+
+
+def _formats_to_try(data: bytes, converters: Mapping) -> list[str]:
+    """The formats to try, in order, on *data* whose format could not be detected.
+
+    Text comes first when *data* looks like it: the HTML converter accepts anything,
+    and removes blank lines, indentation and whatever is in angle brackets.
+    """
+    formats = ["pdf", "docx", "html", "xlsx", "ipynb", "pptx"]
+    if converters.get("txt") is plain_text_to_markdown and _looks_like_plain_text(data):
+        formats.insert(0, "txt")
+    return [fmt for fmt in formats if fmt in converters]
 
 
 # Fallback converter (default)
@@ -879,24 +984,24 @@ def try_to_convert_to_markdown(
             key_info = f"[{key}] " if key else ""
             print(f"{key_info}{msg}")
 
-    # First try to detect the content type
-    content_type = _detect_content_type(data, key, verbose=verbose)
+    # A plain text name wins over the content, which may quote HTML
+    extension = get_extension(key) if key else ""
+    if extension in PLAIN_TEXT_FORMATS and _converter_for(extension, data, converters):
+        content_type = extension
+    else:
+        content_type = _detect_content_type(data, key, verbose=verbose)
 
     if content_type == "unknown":
         _log("Could not detect content type. Trying common formats...")
 
-        # Try the most common formats in a reasonable order
-        formats_to_try = ["pdf", "docx", "html", "xlsx", "ipynb", "pptx"]
-
-        for fmt in formats_to_try:
-            if fmt in converters:
-                _log(f"Attempting conversion as {fmt}...")
-                try:
-                    result = bytes_to_markdown(data, fmt, converters=converters)
-                    _log(f"Successfully converted content as {fmt}")
-                    return result
-                except Exception as e:
-                    _log(f"Failed to convert as {fmt}: {str(e)}")
+        for fmt in _formats_to_try(data, converters):
+            _log(f"Attempting conversion as {fmt}...")
+            try:
+                result = bytes_to_markdown(data, fmt, converters=converters)
+                _log(f"Successfully converted content as {fmt}")
+                return result
+            except Exception as e:
+                _log(f"Failed to convert as {fmt}: {str(e)}")
 
         _log("Could not convert content with any available converter")
         return None
@@ -1145,7 +1250,7 @@ def bytes_to_markdown(
     if input_format is not None:
         _log(f"Using provided input format: {input_format}")
         format_key = input_format.lower()
-        converter = converters.get(format_key)
+        converter = _converter_for(format_key, b, converters)
         if converter is not None:
             return _convert(converter, format_key)
 
@@ -1155,7 +1260,7 @@ def bytes_to_markdown(
             ext = get_extension(key)
             format_key = ext_to_input_format(ext).lower()
             _log(f"Detected format from key: {format_key}")
-            converter = converters.get(format_key)
+            converter = _converter_for(format_key, b, converters)
             if converter is not None:
                 return _convert(converter, format_key)
         except Exception as e:
@@ -1175,17 +1280,14 @@ def bytes_to_markdown(
             # If unknown, try common formats in a reasonable order
             if content_type == "unknown":
                 _log("Could not detect content type. Trying common formats...")
-                formats_to_try = ["pdf", "docx", "html", "xlsx", "ipynb", "pptx"]
-
-                for fmt in formats_to_try:
-                    if fmt in converters:
-                        _log(f"Attempting conversion as {fmt}...")
-                        try:
-                            result = _convert(converters[fmt], fmt)
-                            _log(f"Successfully converted content as {fmt}")
-                            return result
-                        except Exception as e:
-                            _log(f"Failed to convert as {fmt}: {str(e)}")
+                for fmt in _formats_to_try(b, converters):
+                    _log(f"Attempting conversion as {fmt}...")
+                    try:
+                        result = _convert(converters[fmt], fmt)
+                        _log(f"Successfully converted content as {fmt}")
+                        return result
+                    except Exception as e:
+                        _log(f"Failed to convert as {fmt}: {str(e)}")
         except Exception as e:
             _log(f"Error during content detection: {str(e)}")
 
