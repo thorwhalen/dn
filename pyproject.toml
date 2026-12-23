@@ -44,7 +44,7 @@ html = [
     "markdownify>=1.0",
 ]
 notebook = [
-    "nbconvert",
+    "nbconvert>=6",
     "nbformat",
 ]
 ebook = [
@@ -70,7 +70,7 @@ all = [
     "tabulate",
     "python-pptx",
     "markdownify>=1.0",
-    "nbconvert",
+    "nbconvert>=6",
     "nbformat",
     "EbookLib",
     "pytesseract",
@@ -87,7 +87,7 @@ dev = [
     "tabulate",
     "python-pptx",
     "markdownify>=1.0",
-    "nbconvert",
+    "nbconvert>=6",
     "nbformat",
     "EbookLib",
     "pytesseract",
