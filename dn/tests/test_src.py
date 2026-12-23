@@ -698,6 +698,21 @@ def test_a_pdf_of_printable_characters_is_read_as_a_pdf(before, key):
     assert "Kites" in md and "endobj" not in md
 
 
+@pytest.mark.parametrize("key", [None, "download", "a.txt", "a.md"])
+@pytest.mark.parametrize(
+    "before, comment, after",
+    [
+        (b"\n", b"", b"\nWarning: headers already sent\n"),
+        (b"--b\r\n\r\n", b"%\xe2\xe3\xcf\xd3\n", b"\r\n--b--\r\n"),
+    ],
+)
+def test_a_pdf_with_other_bytes_around_it_is_read_as_a_pdf(before, comment, after, key):
+    pytest.importorskip("pypdf")
+    pdf = _ascii_pdf().replace(b"%PDF-1.4\n", b"%PDF-1.4\n" + comment, 1)
+    md = bytes_to_markdown(before + pdf + after, key=key)
+    assert "Kites" in md and "endobj" not in md
+
+
 def test_a_page_that_quotes_a_pdf_is_text():
     whole = _ascii_pdf().decode()
     for quoted in (whole, whole[: whole.index("2 0 obj")]):

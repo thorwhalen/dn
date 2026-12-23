@@ -482,16 +482,31 @@ def _is_binary(data: bytes) -> bool:
     """Whether *data* is surely not plain text."""
     if data.startswith(_WIDE_BOMS):
         return False
-    # A PDF may have a few bytes before its header; a text may quote one
+    return _is_pdf(data) or b"\x00" in data or _is_wrapped_pdf(data)
+
+
+def _is_wrapped_pdf(data: bytes) -> bool:
+    """Whether *data* is a PDF with other bytes before its header, and not a text quoting one.
+
+    What was sent along with a PDF (a multipart boundary, a warning of the server) may also
+    follow it: then only blank space before the header, or bytes that are no UTF-8, tell.
+    """
+    header = _PDF_HEADER_LINE_RE.search(data[:1024])
+    if not (header and _PDF_OBJECT_LINE_RE.search(data) and b"%%EOF" in data):
+        return False
     return (
-        _is_pdf(data)
-        or b"\x00" in data
-        or bool(
-            _PDF_HEADER_LINE_RE.search(data[:1024])
-            and _PDF_OBJECT_LINE_RE.search(data)
-            and data.rstrip().endswith(b"%%EOF")
-        )
+        data.rstrip().endswith(b"%%EOF")
+        or bool(re.match(rb"(?:\xef\xbb\xbf)?\s*%PDF-", data))
+        or not _is_utf8(data)
     )
+
+
+def _is_utf8(data: bytes) -> bool:
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
 
 
 def _looks_like_plain_text(data: bytes) -> bool:

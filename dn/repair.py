@@ -58,11 +58,9 @@ def _outside_fenced_code(fix: Callable[[str], str], md: str) -> str:
                 text, code, fence = [], [], ""
         elif opens := _FENCE_RE.match(line.rstrip("\r\n")):
             before, *fences = opens.groups()
-            code, fence, margin = [line], next(filter(None, fences)), 0
-            if (
-                before.strip()
-            ):  # in a list, the closing fence is indented as the item is
-                margin = len(before)
+            code, fence = [line], next(filter(None, fences))
+            # in a list, the closing fence is indented as the item is
+            margin = len(before) if before.strip() else 0
         else:
             text.append(line)
     return "".join([*chunks, fix("".join(text + code))])
