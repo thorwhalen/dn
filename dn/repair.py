@@ -17,6 +17,12 @@ import re
 from collections import Counter
 from typing import Callable
 
+_IMAGE = r"!\[[^\]]*\]\([^)]*\)"
+_IMAGE_RE = re.compile(_IMAGE)
+# A link (or image) whose text holds no bracket except those of whole images, so that
+# the match cannot start at a link's bracket and end inside an image it contains.
+_LINK_RE = re.compile(rf"\[((?:{_IMAGE}|[^\[\]])*)\]\(([^)]+)\)")
+
 
 def repair_markdown(md: str) -> str:
     """Fix common markdown rendering issues.
@@ -25,7 +31,7 @@ def repair_markdown(md: str) -> str:
 
     1. **Multi-line links**: ``[text with\\nnewlines](url)`` → single-line link
        with description appended after an em-dash.
-    2. **Empty links**: ``[](url)`` → removed.
+    2. **Empty links**: ``[](url)`` → removed (images are kept, alt text or not).
 
     This is useful as a post-processing step on any markdown, regardless of
     how it was generated.
@@ -76,10 +82,18 @@ def fix_multiline_links(md: str) -> str:
     '[Hello](http://x.com) — World'
     >>> fix_multiline_links('[Single line](http://x.com)')
     '[Single line](http://x.com)'
+
+    An image inside the link's text stays whole:
+
+    >>> fix_multiline_links('[Hello\\n![](fig.png)](http://x.com)')
+    '[Hello](http://x.com) — ![](fig.png)'
     """
 
     def _collapse_link(match):
-        full_text = match.group(1)
+        # A newline in an image's alt text is not a break between two lines of the link
+        full_text = _IMAGE_RE.sub(
+            lambda m: re.sub(r"\s*\n\s*", " ", m.group(0)), match.group(1)
+        )
         url = match.group(2)
         lines = [line.strip() for line in full_text.split("\n") if line.strip()]
         if len(lines) <= 1:
@@ -88,11 +102,7 @@ def fix_multiline_links(md: str) -> str:
         desc = " ".join(lines[1:])
         return f"[{title}]({url}) — {desc}"
 
-    return re.sub(
-        r"\[([^\]]*\n[^\]]*)\]\(([^)]+)\)",
-        _collapse_link,
-        md,
-    )
+    return _LINK_RE.sub(_collapse_link, md)
 
 
 def fix_empty_links(md: str) -> str:
@@ -104,8 +114,13 @@ def fix_empty_links(md: str) -> str:
     'before  after'
     >>> fix_empty_links('[real](http://x.com)')
     '[real](http://x.com)'
+
+    An image without alt text is not an empty link:
+
+    >>> fix_empty_links('![](fig.png) and [![](fig.png)](http://x.com)')
+    '![](fig.png) and [![](fig.png)](http://x.com)'
     """
-    return re.sub(r"\[\s*\]\([^)]+\)", "", md)
+    return re.sub(r"(?<!!)\[\s*\]\([^)]+\)", "", md)
 
 
 def remove_hyperlink_crap(string: str) -> str:

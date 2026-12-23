@@ -1,0 +1,78 @@
+"""Tests for the markdown repair functions."""
+
+import pytest
+
+from dn.repair import fix_empty_links, fix_multiline_links, repair_markdown
+
+
+@pytest.mark.parametrize(
+    "md",
+    [
+        "![](fig.png)",
+        "![ ](fig.png)",
+        "[![](fig.png)](http://x.com)",
+        "[![A cat](cat.png)](http://x.com)",
+        "text ![](a.png)![](b.png) text",
+    ],
+)
+def test_images_are_not_empty_links(md):
+    assert fix_empty_links(md) == md
+    assert repair_markdown(md) == md
+
+
+def test_empty_links_next_to_images_are_removed():
+    assert fix_empty_links("![](a.png)[](http://x.com)") == "![](a.png)"
+    assert fix_empty_links("[](http://x.com)![](a.png)") == "![](a.png)"
+
+
+@pytest.mark.parametrize(
+    "md, expected",
+    [
+        ("[Card\n![](a.png)](http://x.com)", "[Card](http://x.com) — ![](a.png)"),
+        (
+            "[Card\n\n![A cat](a.png)\n\nMore](http://x.com)",
+            "[Card](http://x.com) — ![A cat](a.png) More",
+        ),
+        ("[![](a.png)\n\nCard](http://x.com)", "[![](a.png)](http://x.com) — Card"),
+        (
+            "[![A cat\nasleep](a.png)\nCard](http://x.com)",
+            "[![A cat asleep](a.png)](http://x.com) — Card",
+        ),
+        ("![A cat\n\nasleep](a.png)", "![A cat](a.png) — asleep"),  # as before
+        ("[\n![](a.png)\n](http://x.com)", "[\n![](a.png)\n](http://x.com)"),
+    ],
+)
+def test_a_multiline_link_keeps_its_own_target_and_its_images(md, expected):
+    assert fix_multiline_links(md) == expected
+
+
+def test_repair_a_page_with_images_and_links():
+    page = """# Kites
+
+![](kite.png)
+
+[](http://x.com/anchor)Read [the guide](http://x.com/guide).
+
+[![](thumb.png)](http://x.com/gallery)
+
+[Box kites
+
+![](box.png)
+
+Easy to build.](http://x.com/box)
+
+[Delta kites
+Fast.](http://x.com/delta)
+"""
+    assert repair_markdown(page) == """# Kites
+
+![](kite.png)
+
+Read [the guide](http://x.com/guide).
+
+[![](thumb.png)](http://x.com/gallery)
+
+[Box kites](http://x.com/box) — ![](box.png) Easy to build.
+
+[Delta kites](http://x.com/delta) — Fast.
+"""
