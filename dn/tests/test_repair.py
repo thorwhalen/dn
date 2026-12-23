@@ -4,7 +4,12 @@ import time
 
 import pytest
 
-from dn.repair import fix_empty_links, fix_multiline_links, repair_markdown
+from dn.repair import (
+    fenced_code_chunks,
+    fix_empty_links,
+    fix_multiline_links,
+    repair_markdown,
+)
 
 
 @pytest.mark.parametrize(
@@ -182,3 +187,22 @@ def test_a_tab_or_a_checkbox_before_the_fence(marker, indent):
 def test_a_checkbox_outside_a_list_opens_no_block():
     stray = "[ ] ```\n"
     assert repair_markdown(stray + BROKEN + "```\n") == stray + FIXED + "```\n"
+
+
+@pytest.mark.parametrize("item", ["", "1. run\n\n   "])
+def test_a_closing_fence_behind_a_tab_leaves_the_code_as_it_is(item):
+    block = f"{item}```\n{BROKEN}\t```\n"
+    assert repair_markdown(block) == block
+
+
+@pytest.mark.parametrize("marker, most", [("", 3), ("- ", 5), ("- [ ] ", 9)])
+def test_a_closing_fence_is_indented_as_its_item_or_three_more(marker, most):
+    code = " " * (2 if marker else 0) + "a\n"
+    for spaces, closed in ((most, True), (most + 1, None)):
+        block = f"{marker}```\n{code}{' ' * spaces}```\n"
+        assert list(fenced_code_chunks(block)) == [(closed, block)], spaces
+
+
+def test_a_blank_line_does_not_end_the_block_of_an_item():
+    block = f"- ```\n  a\n\n  {BROKEN.strip().replace(chr(10), chr(10) + '  ')}\n  ```\n"
+    assert repair_markdown(block) == block

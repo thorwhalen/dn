@@ -45,7 +45,8 @@ def fenced_code_chunks(md: str) -> Iterator[tuple[Optional[bool], str]]:
     """Split ``md`` into ``(is_code, text)`` chunks: the fenced code blocks, and the rest.
 
     ``is_code`` is ``None`` for a last chunk whose fence is never closed: the caller says
-    whether that is code. A block that starts a list's item ends with the item.
+    whether that is code. A block that starts a list's item ends with the item, so that
+    code which is not indented as the item is comes out as text (CommonMark says so too).
 
     >>> list(fenced_code_chunks("a\\n```\\nb\\n```\\nc"))
     [(False, 'a\\n'), (True, '```\\nb\\n```\\n'), (False, 'c')]
@@ -58,7 +59,10 @@ def fenced_code_chunks(md: str) -> Iterator[tuple[Optional[bool], str]]:
         if fence:
             mark = line.strip()
             indent = _width(line[: len(line) - len(line.lstrip(" \t"))])
-            if mark.startswith(fence) and not mark.strip(fence[0]) and indent <= most:
+            # A closing fence behind a tab closes, whatever the column: an open block
+            # would leave the code after it to the fixers.
+            spaces = len(line) - len(line.lstrip(" "))
+            if mark.startswith(fence) and not mark.strip(fence[0]) and spaces <= most:
                 yield True, "".join([*chunk, line])
                 chunk, fence = [], ""
                 continue

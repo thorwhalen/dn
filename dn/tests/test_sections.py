@@ -663,3 +663,15 @@ def test_an_entry_outside_the_pdf_labels_no_page(ghost_page):
     outline = [OutlineEntry(1, "Ghost", ghost_page, "97"), OutlineEntry(1, "A", 1)]
     sections = pdf_sections(pdf, outline=outline)
     assert all(s.label_start != "97" for s in sections)
+
+
+def test_ebook_sections_without_markdownify_names_the_extra(tmp_path, monkeypatch):
+    import sys
+
+    from dn.sections import ebook_sections
+
+    path = _epub(tmp_path)
+    monkeypatch.setitem(sys.modules, "markdownify", None)
+    with pytest.raises(ImportError, match="'ebook' extra"):
+        ebook_sections(path)
+    assert ebook_sections(path, to_markdown=str)
