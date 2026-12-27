@@ -800,3 +800,12 @@ def test_html_text_has_no_run_of_blank_lines_outside_code():
     page = "<p>a</p><p>x<br><br><br><br>y</p><pre>c\n\n\n\nd</pre>"
     text, code = html_text_to_markdown(page).split("```")[:2]
     assert "\n\n\n" not in text and "c\n\n\n\nd" in code
+
+
+def test_blank_lines_in_code_after_text_in_a_nested_list_are_kept():
+    pytest.importorskip("markdownify")
+    from dn.src import html_text_to_markdown
+
+    html = "<ol><li>t<ol><li>u<pre>c\n\n\n\nd</pre></li></ol></li></ol>"
+    code = html_text_to_markdown(html).split("```")[1].strip()
+    assert [line.strip() for line in code.splitlines()] == ["c", "", "", "", "d"]

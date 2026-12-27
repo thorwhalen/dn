@@ -202,3 +202,23 @@ def test_a_closing_fence_is_indented_as_its_item_or_three_more(marker, most):
 def test_a_blank_line_does_not_end_the_block_of_an_item():
     block = f"- ```\n  a\n\n  {BROKEN.strip().replace(chr(10), chr(10) + '  ')}\n  ```\n"
     assert repair_markdown(block) == block
+
+
+@pytest.mark.parametrize(
+    "text", ["10. outer\n    * inner\n      more\n\n", "* outer\n  * inner\n  more\n\n"]
+)
+def test_a_fence_can_continue_an_outer_item_after_a_nested_list(text):
+    code = "    ~~~\n    a\n\n    b\n    ~~~\n"
+    assert list(fenced_code_chunks(text + code)) == [(False, text), (True, code)]
+
+
+@pytest.mark.parametrize("prefix", ["", "* a\n  * b\n\nplain text\n\n"])
+def test_four_spaces_outside_a_list_do_not_open_a_fence(prefix):
+    text = prefix + "    ```\n    a\n    ```\n"
+    assert list(fenced_code_chunks(text)) == [(False, text)]
+
+
+def test_an_outdented_closing_fence_also_ends_its_list_item():
+    code = "10. ```\n    a\n```\n"
+    text = "    ```\n    b\n    ```\n"
+    assert list(fenced_code_chunks(code + text)) == [(True, code), (False, text)]

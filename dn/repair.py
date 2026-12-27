@@ -29,16 +29,37 @@ _LINK_RE = re.compile(
 )
 _LINE_RE = re.compile(r"[^\n]*\n|[^\n]+")
 _EMPTY_LINK_RE = re.compile(r"(?<!(?<!\\)!)\[\s*\]\([^)]+\)")
-# An opening fence, maybe on the first line of a list's item, itself maybe a task's
-_FENCE_RE = re.compile(
-    r"( {0,3})(?:((?:(?:[-*+]|\d{1,9}[.)])(?: {1,4}|\t))+)((?:\[[ xX]\] {1,4})?))?"
-    r"(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$"
-)
+_ITEM_RE = re.compile(r"(?:[-*+]|\d{1,9}[.)]) {1,4}")
+_FENCE_RE = re.compile(r"((?:\[[ xX]\] {1,4})?)(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$")
 
 
 def _width(indent: str) -> int:
     """The columns ``indent`` takes, a tab going to the next multiple of four."""
     return len(indent.expandtabs(4))
+
+
+def _opening_fence(line: str, margins: list[int]) -> Optional[tuple[str, int, int]]:
+    """Follow open list items, even when their fences come after a paragraph."""
+    line = line.rstrip("\r\n").expandtabs(4)
+    indent = len(line) - len(line.lstrip(" "))
+    if indent == len(line):  # blank lines leave the items open
+        return
+    while indent < margins[-1]:
+        margins.pop()
+    if indent > margins[-1] + 3:
+        return
+
+    start = indent
+    while item := _ITEM_RE.match(line, start):
+        start = item.end()
+        margins.append(start)
+    if opens := _FENCE_RE.match(line, start):
+        checkbox, ticks, tildes = opens.groups()
+        if checkbox and start == indent:
+            return
+        # A fence that can stand on its own still admits unindented code.
+        margin = 0 if start == indent and indent <= 3 else margins[-1]
+        return ticks or tildes, margin, margins[-1] + len(checkbox) + 3
 
 
 def fenced_code_chunks(md: str) -> Iterator[tuple[Optional[bool], str]]:
@@ -54,6 +75,7 @@ def fenced_code_chunks(md: str) -> Iterator[tuple[Optional[bool], str]]:
     [(True, '- ```\\n  b\\n'), (False, 'c\\n'), (None, '```\\nd')]
     """
     chunk, fence = [], ""
+    margins = [0]  # the page, then the content column of each open list item
     margin = most = 0  # of an item's lines, and of its closing fence
     for line in _LINE_RE.findall(md):
         if fence:
@@ -63,6 +85,8 @@ def fenced_code_chunks(md: str) -> Iterator[tuple[Optional[bool], str]]:
             # would leave the code after it to the fixers.
             spaces = len(line) - len(line.lstrip(" "))
             if mark.startswith(fence) and not mark.strip(fence[0]) and spaces <= most:
+                while indent < margins[-1]:
+                    margins.pop()
                 yield True, "".join([*chunk, line])
                 chunk, fence = [], ""
                 continue
@@ -71,14 +95,11 @@ def fenced_code_chunks(md: str) -> Iterator[tuple[Optional[bool], str]]:
                 continue
             yield True, "".join(chunk)  # the item ends, and its block with it
             chunk, fence = [], ""
-        if opens := _FENCE_RE.match(line.rstrip("\r\n")):
+        if opens := _opening_fence(line, margins):
             if chunk:
                 yield False, "".join(chunk)
-            indent, item, checkbox, *fences = opens.groups()
-            chunk, fence = [], next(filter(None, fences))
-            # in a list, the closing fence is indented as the item is
-            margin = _width(indent + item) if item else 0
-            most = 3 + (_width(indent + item + checkbox) if item else 0)
+            chunk = []
+            fence, margin, most = opens
         chunk.append(line)
     if chunk:
         yield (None if fence else False), "".join(chunk)
