@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T17:43:43Z",
+  "built_at": "2026-12-28T06:14:14Z",
   "package": {
     "name": "dn",
-    "version": "0.0.29",
+    "version": "0.0.30",
     "display_name": "dn",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "d0dd261c75eb65deba0c09a404df689fea020a26",
-    "short_commit": "d0dd261",
+    "commit": "39e9113b2155c401669c5642c8ffb041c1ba6b02",
+    "short_commit": "39e9113",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/dn",
-    "commit_url": "https://github.com/thorwhalen/dn/commit/d0dd261c75eb65deba0c09a404df689fea020a26",
+    "commit_url": "https://github.com/thorwhalen/dn/commit/39e9113b2155c401669c5642c8ffb041c1ba6b02",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/dn",
-    "sha": "d0dd261c75eb65deba0c09a404df689fea020a26",
+    "sha": "39e9113b2155c401669c5642c8ffb041c1ba6b02",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51397366773",
-    "run_url": "https://github.com/thorwhalen/dn/actions/runs/51397366773",
+    "run_id": "52237506402",
+    "run_url": "https://github.com/thorwhalen/dn/actions/runs/52237506402",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.32",
+    "epythet": "0.2.36",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -60,16 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.30",
+    "latest": "0.0.31",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/dn && cd dn\ngit checkout d0dd261c75eb65deba0c09a404df689fea020a26\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/dn && cd dn\ngit checkout 39e9113b2155c401669c5642c8ffb041c1ba6b02\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.0.29) is behind the latest release on PyPI (0.0.30): `pip install dn` gives newer code than these docs describe."
+      "The documented version (0.0.30) is behind the latest release on PyPI (0.0.31): `pip install dn` gives newer code than these docs describe."
     ]
   }
 }

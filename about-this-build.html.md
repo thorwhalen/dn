@@ -1,17 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-23 17:43 UTC** from commit d0dd261 on branch main, for **dn 0.0.29** (from pyproject.toml).
+This documentation was built on **2026-12-28 06:14 UTC** from commit 39e9113 on branch main, for **dn 0.0.30** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.29) is behind the latest release on PyPI (0.0.30): `pip install dn` gives newer code than these docs describe.
+- The documented version (0.0.30) is behind the latest release on PyPI (0.0.31): `pip install dn` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d0dd261c75eb65deba0c09a404df689fea020a26 |
+| Commit              | 39e9113b2155c401669c5642c8ffb041c1ba6b02 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,15 +22,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/dn                                                                 |
-| Run          | 51397366773                                                                   |
+| Run          | 52237506402                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d0dd261c75eb65deba0c09a404df689fea020a26 (in the history of the built commit) |
+| Event commit | 39e9113b2155c401669c5642c8ffb041c1ba6b02 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -49,14 +49,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.30, newer than the documented version (0.0.29).
+Latest release: 0.0.31, newer than the documented version (0.0.30).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/dn && cd dn
-git checkout d0dd261c75eb65deba0c09a404df689fea020a26
-pip install "epythet==0.2.32"
+git checkout 39e9113b2155c401669c5642c8ffb041c1ba6b02
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
