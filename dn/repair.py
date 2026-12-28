@@ -30,6 +30,7 @@ _LINK_RE = re.compile(
 _LINE_RE = re.compile(r"[^\n]*\n|[^\n]+")
 _EMPTY_LINK_RE = re.compile(r"(?<!(?<!\\)!)\[\s*\]\([^)]+\)")
 _ITEM_RE = re.compile(r"(?:[-*+]|\d{1,9}[.)]) {1,4}")
+_BREAK_RE = re.compile(r" *(?:(?:- *){3,}|(?:\* *){3,})$")  # `- - -` is no list
 _FENCE_RE = re.compile(r"((?:\[[ xX]\] {1,4})?)(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$")
 
 
@@ -46,7 +47,7 @@ def _opening_fence(line: str, margins: list[int]) -> Optional[tuple[str, int, in
         return
     while indent < margins[-1]:
         margins.pop()
-    if indent > margins[-1] + 3:
+    if indent > margins[-1] + 3 or _BREAK_RE.match(line):
         return
 
     start = indent

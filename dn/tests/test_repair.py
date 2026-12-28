@@ -222,3 +222,10 @@ def test_an_outdented_closing_fence_also_ends_its_list_item():
     code = "10. ```\n    a\n```\n"
     text = "    ```\n    b\n    ```\n"
     assert list(fenced_code_chunks(code + text)) == [(True, code), (False, text)]
+
+
+@pytest.mark.parametrize("line", ["- - -", "* * *", "---", "***"])
+def test_a_thematic_break_opens_no_list_item(line):
+    text = f"{line}\n\n    ```\n\n"
+    code = f"```\n{BROKEN.strip()}\n```\n"
+    assert list(fenced_code_chunks(text + code)) == [(False, text), (True, code)]
