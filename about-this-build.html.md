@@ -1,17 +1,15 @@
 # About this build
 
-This documentation was built on **2026-12-28 06:14 UTC** from commit 39e9113 on branch main, for **dn 0.0.30** (from pyproject.toml).
+This documentation was built on **2026-12-29 21:11 UTC** from commit 7dc9d23 on branch main, for **dn 0.0.31** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.30) is behind the latest release on PyPI (0.0.31): `pip install dn` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 39e9113b2155c401669c5642c8ffb041c1ba6b02 |
+| Commit              | 7dc9d2304836cfe7ecb220726c493d998a1535bb |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,9 +20,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/dn                                                                 |
-| Run          | 52237506402                                                                   |
+| Run          | 52614476565                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 39e9113b2155c401669c5642c8ffb041c1ba6b02 (in the history of the built commit) |
+| Event commit | 7dc9d2304836cfe7ecb220726c493d998a1535bb (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +47,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.31, newer than the documented version (0.0.30).
+Latest release: 0.0.31, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/dn && cd dn
-git checkout 39e9113b2155c401669c5642c8ffb041c1ba6b02
+git checkout 7dc9d2304836cfe7ecb220726c493d998a1535bb
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

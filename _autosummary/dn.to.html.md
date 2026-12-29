@@ -45,6 +45,9 @@ Convert markdown content to Jupyter notebook format.
 * **Returns:**
   Notebook dict or result of egress function
 
+Each fenced code block becomes a code cell, whatever its language and info string.
+A fence that is never closed stays in the markdown around it.
+
 ```pycon
 >>> # Basic usage with string content
 >>> content = "# Test\n\n```python\nprint('hello')\n```"

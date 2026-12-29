@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-28T06:14:14Z",
+  "built_at": "2026-12-29T21:11:49Z",
   "package": {
     "name": "dn",
-    "version": "0.0.30",
+    "version": "0.0.31",
     "display_name": "dn",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "39e9113b2155c401669c5642c8ffb041c1ba6b02",
-    "short_commit": "39e9113",
+    "commit": "7dc9d2304836cfe7ecb220726c493d998a1535bb",
+    "short_commit": "7dc9d23",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/dn",
-    "commit_url": "https://github.com/thorwhalen/dn/commit/39e9113b2155c401669c5642c8ffb041c1ba6b02",
+    "commit_url": "https://github.com/thorwhalen/dn/commit/7dc9d2304836cfe7ecb220726c493d998a1535bb",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/dn",
-    "sha": "39e9113b2155c401669c5642c8ffb041c1ba6b02",
+    "sha": "7dc9d2304836cfe7ecb220726c493d998a1535bb",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "52237506402",
-    "run_url": "https://github.com/thorwhalen/dn/actions/runs/52237506402",
+    "run_id": "52614476565",
+    "run_url": "https://github.com/thorwhalen/dn/actions/runs/52614476565",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -61,15 +61,13 @@
   "pypi": {
     "checked": true,
     "latest": "0.0.31",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/dn && cd dn\ngit checkout 39e9113b2155c401669c5642c8ffb041c1ba6b02\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/dn && cd dn\ngit checkout 7dc9d2304836cfe7ecb220726c493d998a1535bb\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.30) is behind the latest release on PyPI (0.0.31): `pip install dn` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

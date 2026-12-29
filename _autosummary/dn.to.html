@@ -324,6 +324,8 @@
 <dd class="field-odd"><p>Notebook dict or result of egress function</p>
 </dd>
 </dl>
+<p>Each fenced code block becomes a code cell, whatever its language and info string.
+A fence that is never closed stays in the markdown around it.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Basic usage with string content</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">content</span> <span class="o">=</span> <span class="s2">"# Test</span><span class="se">\n\n</span><span class="s2">```python</span><span class="se">\n</span><span class="s2">print('hello')</span><span class="se">\n</span><span class="s2">```"</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nb</span> <span class="o">=</span> <span class="n">markdown_to_notebook</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
@@ -412,7 +414,7 @@
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=d8383de7"></script>
+</div><script src="../_static/documentation_options.js?v=71784981"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
