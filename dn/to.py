@@ -8,6 +8,34 @@ from pathlib import Path
 from typing import Any, Optional, Union
 from collections.abc import Callable
 
+from dn.repair import fenced_code_chunks
+
+
+_FENCE_MARK_RE = re.compile(r"`{3,}|~{3,}")
+
+
+def _code_of_fenced_block(block: str) -> str:
+    """The code of one block of ``fenced_code_chunks``, less the indent of its fence.
+
+    >>> _code_of_fenced_block("  ```python\\n  if x:\\n      y()\\n  ```\\n")
+    'if x:\\n    y()'
+    """
+    opening, *lines = block.rstrip("\n").split("\n")
+    opening = opening.expandtabs(4)
+    fence = _FENCE_MARK_RE.search(opening)
+    mark, column = fence.group(), fence.start()
+    # (a block that ended with its list item has no closing fence)
+    last = lines[-1].strip() if lines else ""
+    if last.startswith(mark) and not last.strip(mark[0]):
+        lines.pop()
+
+    def dedented(line: str) -> str:
+        code = line.lstrip(" \t")
+        indent = line[: len(line) - len(code)]
+        return indent.expandtabs(4)[column:] + code
+
+    return "\n".join(map(dedented, lines) if column else lines)
+
 
 def markdown_to_notebook(
     markdown: str | Path | bytes, *, egress: Callable | str | None = None
@@ -20,6 +48,9 @@ def markdown_to_notebook(
 
     Returns:
         Notebook dict or result of egress function
+
+    Each fenced code block becomes a code cell, whatever its language and info string.
+    A fence that is never closed stays in the markdown around it.
 
     >>> # Basic usage with string content
     >>> content = "# Test\\n\\n```python\\nprint('hello')\\n```"
@@ -51,7 +82,7 @@ def markdown_to_notebook(
     def _parse_markdown_content(content: str) -> list[dict[str, Any]]:
         """Parse markdown content into notebook cells."""
 
-        def _create_code_cell(code: str, language: str = "python") -> dict[str, Any]:
+        def _create_code_cell(code: str) -> dict[str, Any]:
             """Create a code cell."""
             return {
                 "cell_type": "code",
@@ -69,25 +100,21 @@ def markdown_to_notebook(
                 "source": [line + "\n" for line in text.split("\n")],
             }
 
-        # Split content by code blocks
-        pattern = r"```(\w+)?\n(.*?)\n```"
-        parts = re.split(pattern, content, flags=re.DOTALL)
-
         cells = []
-        i = 0
 
-        while i < len(parts):
-            if i % 3 == 0:  # Markdown content
-                text = parts[i].strip()
-                if text:
-                    cells.append(_create_markdown_cell(text))
-            elif i % 3 == 1:  # Language identifier
-                language = parts[i] or "python"
-                code = parts[i + 1].strip()
-                if code:
-                    cells.append(_create_code_cell(code, language))
-                i += 1  # Skip the code content part
-            i += 1
+        def _add_cell(create_cell: Callable[[str], dict], text: str) -> None:
+            if text := text.strip():
+                cells.append(create_cell(text))
+
+        prose = ""
+        for is_code, chunk in fenced_code_chunks(content.replace("\r\n", "\n")):
+            if is_code:
+                _add_cell(_create_markdown_cell, prose)
+                _add_cell(_create_code_cell, _code_of_fenced_block(chunk))
+                prose = ""
+            else:
+                prose += chunk
+        _add_cell(_create_markdown_cell, prose)
 
         return cells
 
