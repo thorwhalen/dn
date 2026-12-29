@@ -35,7 +35,9 @@ def test_a_longer_or_tilde_fence_holds_shorter_ones():
 
 
 def test_code_of_a_list_item_loses_the_indent_of_its_fence():
-    text = "1. Do this:\n\n   ```python\n   if x:\n       y()\n   ```\n\n2. Then that.\n"
+    text = (
+        "1. Do this:\n\n   ```python\n   if x:\n       y()\n   ```\n\n2. Then that.\n"
+    )
     assert _cells(text) == [
         ("markdown", "1. Do this:"),
         ("code", "if x:\n    y()"),
@@ -72,3 +74,23 @@ def test_code_at_the_margin_is_left_as_it_is():
 
 def test_a_block_without_code_gives_no_cell():
     assert _cells("a\n\n```\n```\n\nb\n") == [("markdown", "a"), ("markdown", "b")]
+
+
+@pytest.mark.parametrize(
+    "block, code",
+    [
+        # indented less than its fence
+        ("1. Do\n\n   ```\nif x:\n    y()\n   ```\n", "if x:\n    y()"),
+        ("1. Do\n\n   ```\n a:\n   b: 1\n   ```\n", "a:\n  b: 1"),
+        # as its item, whose fence comes after a checkbox
+        ("- [ ] ```\n  if x:\n      y()\n  ```\n", "if x:\n    y()"),
+        # tabs of the code, and tabs that indent the block
+        ("1. Do\n\n   ```\n   all:\n   \techo\n   ```\n", "all:\n\techo"),
+        ("- Do\n\n\t```\n\tall:\n\t\techo\n\t```\n", "all:\n\techo"),
+        ("- Do\n\n  ```\n\tx\n  ```\n", "  x"),
+        # a first line that is indented itself
+        ("```\n    a\n    b\n```\n", "    a\n    b"),
+    ],
+)
+def test_the_lines_of_a_block_keep_their_indent_to_one_another(block, code):
+    assert _cells(block)[-1] == ("code", code)

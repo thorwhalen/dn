@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Optional, Union
 from collections.abc import Callable
 
-from dn.repair import fenced_code_chunks
+from dn.repair import _width, fenced_code_chunks
 
 
 _FENCE_MARK_RE = re.compile(r"`{3,}|~{3,}")
@@ -17,24 +17,33 @@ _FENCE_MARK_RE = re.compile(r"`{3,}|~{3,}")
 def _code_of_fenced_block(block: str) -> str:
     """The code of one block of ``fenced_code_chunks``, less the indent of its fence.
 
+    Code that is indented less than its fence loses only what all its lines share.
+
     >>> _code_of_fenced_block("  ```python\\n  if x:\\n      y()\\n  ```\\n")
     'if x:\\n    y()'
     """
     opening, *lines = block.rstrip("\n").split("\n")
-    opening = opening.expandtabs(4)
-    fence = _FENCE_MARK_RE.search(opening)
-    mark, column = fence.group(), fence.start()
+    fence = _FENCE_MARK_RE.search(opening.expandtabs(4))
+    mark = fence.group()
     # (a block that ended with its list item has no closing fence)
     last = lines[-1].strip() if lines else ""
     if last.startswith(mark) and not last.strip(mark[0]):
         lines.pop()
 
-    def dedented(line: str) -> str:
-        code = line.lstrip(" \t")
-        indent = line[: len(line) - len(code)]
-        return indent.expandtabs(4)[column:] + code
+    def indent_of(line: str) -> str:
+        return line[: len(line) - len(line.lstrip(" \t"))]
 
-    return "\n".join(map(dedented, lines) if column else lines)
+    margins = [_width(indent_of(line)) for line in lines if line.strip()]
+    margin = min([fence.start(), *margins])
+
+    def dedented(line: str) -> str:
+        indent, cut = indent_of(line), 0
+        while cut < len(indent) and _width(indent[:cut]) < margin:
+            cut += 1
+        # (the spaces are what is left of a tab that goes beyond the margin)
+        return " " * (_width(indent[:cut]) - margin) + line[cut:]
+
+    return "\n".join(map(dedented, lines))
 
 
 def markdown_to_notebook(
@@ -103,18 +112,19 @@ def markdown_to_notebook(
         cells = []
 
         def _add_cell(create_cell: Callable[[str], dict], text: str) -> None:
-            if text := text.strip():
+            if text.strip():
                 cells.append(create_cell(text))
 
         prose = ""
         for is_code, chunk in fenced_code_chunks(content.replace("\r\n", "\n")):
             if is_code:
-                _add_cell(_create_markdown_cell, prose)
-                _add_cell(_create_code_cell, _code_of_fenced_block(chunk))
+                _add_cell(_create_markdown_cell, prose.strip())
+                code = _code_of_fenced_block(chunk)
+                _add_cell(_create_code_cell, code.strip("\n").rstrip())
                 prose = ""
             else:
                 prose += chunk
-        _add_cell(_create_markdown_cell, prose)
+        _add_cell(_create_markdown_cell, prose.strip())
 
         return cells
 
