@@ -6,6 +6,7 @@ which are skipped unless a backend's external tools (calibre, pandoc) are
 actually installed on the machine running the tests.
 """
 
+import xml.etree.ElementTree as ET
 import zipfile
 from io import BytesIO
 
@@ -15,6 +16,7 @@ from dn.ebook import (
     AUTOWIRED_EBOOK_FORMATS,
     EBOOK_FORMATS,
     ebook_formats,
+    _add_missing_table_grids,
     _no_backend_message,
     EbookBackend,
     EbookConversionError,
@@ -37,7 +39,7 @@ _CHAPTER_TEXT = "Bugs, like models, are opinions embedded in software."
 _CHAPTER_TITLE = "The Only Chapter"
 
 
-def _minimal_epub_bytes() -> bytes:
+def _minimal_epub_bytes(extra_html: str = "") -> bytes:
     """Build the smallest EPUB real converters will accept.
 
     Assembling it here (rather than committing a binary fixture) keeps the repo
@@ -79,10 +81,11 @@ def _minimal_epub_bytes() -> bytes:
 
     chapter = """<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml"><head><title>%s</title></head>
-<body><h1>%s</h1><p>%s</p></body></html>""" % (
+<body><h1>%s</h1><p>%s</p>%s</body></html>""" % (
         _CHAPTER_TITLE,
         _CHAPTER_TITLE,
         _CHAPTER_TEXT,
+        extra_html,
     )
 
     buffer = BytesIO()
@@ -337,6 +340,36 @@ def test_check_ebook_requirements_reports_every_backend():
 
 
 # --------------------------------------------------------------------------------------
+# The DOCX intermediate (no external tools needed)
+
+
+def test_calibre_table_grids_count_spans_and_preserve_existing_grids(tmp_path):
+    docx = tmp_path / "book.docx"
+    wordml = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    xml = f"""<w:document xmlns:w="{wordml}"><w:body>
+      <w:tbl><w:tblPr/>
+        <w:tr><w:tc/></w:tr>
+        <w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr></w:tc><w:tc/></w:tr>
+      </w:tbl>
+      <w:tbl><w:tblGrid><w:gridCol w:w="700"/></w:tblGrid><w:tr><w:tc/></w:tr></w:tbl>
+    </w:body></w:document>"""
+    with zipfile.ZipFile(docx, "w", zipfile.ZIP_DEFLATED) as book:
+        book.writestr("word/document.xml", xml)
+        book.writestr("word/media/image.png", b"image bytes")
+
+    _add_missing_table_grids(docx)
+
+    with zipfile.ZipFile(docx) as book:
+        root = ET.fromstring(book.read("word/document.xml"))
+        assert book.read("word/media/image.png") == b"image bytes"
+    new, existing = root.findall(".//w:tblGrid", {"w": wordml})
+    assert len(new) == 3
+    width = f"{{{wordml}}}w"
+    assert all(col.get(width) for col in new)
+    assert existing[0].get(width) == "700"
+
+
+# --------------------------------------------------------------------------------------
 # Real conversions (skipped when the external tools aren't installed)
 
 
@@ -380,3 +413,24 @@ def test_each_available_backend_extracts_the_text(epub_bytes, backend):
         pytest.skip(f"backend {backend!r} is not available on this machine")
     md = ebook_to_markdown(epub_bytes, input_format="epub", backend=backend)
     assert _CHAPTER_TEXT in md
+
+
+@pytest.mark.parametrize(
+    "backend", ["calibre_pandoc", "pandoc", "calibre_txt", "ebooklib"]
+)
+def test_ebook_tables_keep_cell_text(backend):
+    if backend not in available_ebook_backends("epub"):
+        pytest.skip(f"backend {backend!r} is not available on this machine")
+    book = _minimal_epub_bytes(
+        """<p><span class="book">Outside</span></p>
+        <table><thead><tr><th>Name</th><th>Colour</th></tr></thead>
+        <tbody><tr><td>Apple</td><td>red</td></tr></tbody></table>
+        <table><tr><td><p>Pear</p><ul><li>green</li><li>yellow</li></ul></td>
+        <td><p>first</p><p>second</p></td></tr></table>"""
+    )
+    md = ebook_to_markdown(book, input_format="epub", backend=backend)
+    for cell in "Name Colour Apple red Pear green yellow first second".split():
+        assert cell in md
+    assert "[TABLE]" not in md
+    assert "Outside" in md
+    assert '<span class="book">' not in md

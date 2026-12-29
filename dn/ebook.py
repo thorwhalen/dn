@@ -163,6 +163,17 @@ PANDOC_READABLE_FORMATS = frozenset({"epub", "fb2", "odt", "rtf", "textile", "do
 #: markdown and HTML soup.
 DFLT_PANDOC_TO = "gfm-raw_html"
 
+# Allow HTML only for tables that the GFM writer cannot express as pipes.
+# With raw_html disabled pandoc would replace the entire table with [TABLE].
+_TABLE_FILTER = """
+function Table(tbl)
+    local rendered = pandoc.write(pandoc.Pandoc({tbl}), "gfm", {wrap_text = "none"})
+    if rendered:match("^<table") then
+        return pandoc.RawBlock("markdown", rendered)
+    end
+end
+"""
+
 
 class EbookConversionError(RuntimeError):
     """Raised when an ebook could not be converted to markdown."""
@@ -336,7 +347,72 @@ def _pandoc(
             cmd.append(f"--extract-media={extract_media}")
         cmd.extend(extra_args)
         _run(cmd, what="pandoc")
-        return out.read_text(encoding="utf-8")
+        text = out.read_text(encoding="utf-8")
+        # Keep ordinary conversions on their existing path, even on builds
+        # without Lua. Retry only if the writer signalled a lost table.
+        if to_format == DFLT_PANDOC_TO and "[TABLE]" in text:
+            table_filter = Path(tmp_dir) / "tables.lua"
+            table_filter.write_text(_TABLE_FILTER, encoding="utf-8")
+            _run([*cmd, f"--lua-filter={table_filter}"], what="pandoc")
+            text = out.read_text(encoding="utf-8")
+        return text
+
+
+def _add_missing_table_grids(docx: Path) -> None:
+    """Supply the column counts omitted by Calibre's DOCX writer.
+
+    Older pandoc readers take a missing w:tblGrid to mean zero columns,
+    discarding every cell before the markdown writer even sees the table.
+    Only the temporary DOCX made by calibre is edited.
+    """
+    from xml.dom.minidom import parseString
+    from zipfile import ZipFile
+
+    def children(node, tag):
+        # Count only direct children so nested tables have their own grids.
+        return [c for c in node.childNodes if c.nodeName == tag]
+
+    def cell_width(cell):
+        for props in children(cell, "w:tcPr"):
+            for span in children(props, "w:gridSpan"):
+                return int(span.getAttribute("w:val") or 1)
+        return 1
+
+    part = "word/document.xml"
+    fixed = docx.with_suffix(".fixed.docx")
+    with ZipFile(docx) as source:
+        xml = source.read(part)
+        if b"<w:tbl" not in xml:
+            return
+        # Preserve the w: prefix. Pandoc cannot read a renamed ns0:document.
+        with parseString(xml) as document:
+            changed = False
+            for table in document.getElementsByTagName("w:tbl"):
+                rows = children(table, "w:tr")
+                if not rows or children(table, "w:tblGrid"):
+                    continue
+                columns = max(
+                    sum(cell_width(cell) for cell in children(row, "w:tc"))
+                    for row in rows
+                )
+                grid = document.createElement("w:tblGrid")
+                for _ in range(columns):
+                    column = document.createElement("w:gridCol")
+                    column.setAttribute("w:w", "1")  # Equal widths, not absent widths.
+                    grid.appendChild(column)
+                table.insertBefore(grid, rows[0])
+                changed = True
+            if not changed:
+                return
+            xml = document.toxml(encoding="utf-8")
+        with ZipFile(fixed, "w") as dest:
+            for entry in source.infolist():
+                if entry.filename == part:
+                    dest.writestr(entry, xml)
+                else:
+                    with source.open(entry) as src, dest.open(entry, "w") as dst:
+                        shutil.copyfileobj(src, dst)
+    fixed.replace(docx)
 
 
 def calibre_pandoc_to_markdown(
@@ -366,6 +442,7 @@ def calibre_pandoc_to_markdown(
     with tempfile.TemporaryDirectory() as tmp_dir:
         docx = Path(tmp_dir) / "book.docx"
         _ebook_convert(src, docx)
+        _add_missing_table_grids(docx)
         return _pandoc(
             docx,
             from_format="docx",
